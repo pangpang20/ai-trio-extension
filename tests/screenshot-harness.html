@@ -17,7 +17,20 @@
   </div>
   <button id="config-save">Save and reload</button>
 </div>
-<div id="panels"><div class="panel"><iframe src="about:blank"></iframe></div><div class="panel"><iframe src="about:blank"></iframe></div></div>
-<div id="inputbar" class="floating-input"><textarea id="prompt" placeholder="Send to all configured sites… (Enter ↵ to send · Shift+Enter for new line)"></textarea><button id="send-btn">S</button></div>
+<div id="panels"></div>
+
+<div id="inputbar" class="floating-input">
+  <div id="input-handle" class="input-handle"></div>
+  <div class="composer-row">
+    <button id="attach-btn" type="button">📎</button>
+    <textarea id="prompt" rows="2" placeholder="Paste text/images, drop files, or click 📎…"></textarea>
+    <button id="send-btn">S</button>
+  </div>
+  <div id="attachment-previews" class="attachment-previews">
+    <span class="attachment-chip"><span class="attachment-icon">📎</span><span class="attachment-name">sample.png</span><button class="attachment-remove">×</button></span>
+  </div>
+  <input id="file-input" type="file" multiple hidden>
+</div>
+
 <div id="toast"></div>
 </body></html>

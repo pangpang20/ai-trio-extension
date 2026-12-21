@@ -3,6 +3,7 @@ const togglesEl = document.getElementById('toggles');
 const reloadsEl = document.getElementById('reloads');
 const panelsEl = document.getElementById('panels');
 const configBtn = document.getElementById('config-btn');
+const inputbar = document.getElementById('inputbar');
 const configPanel = document.getElementById('config-panel');
 const configRows = document.getElementById('config-rows');
 const activeTabsEl = document.getElementById('active-tabs');
@@ -11,6 +12,11 @@ const configClose = document.getElementById('config-close');
 const slotCountEl = document.getElementById('slot-count');
 const promptEl = document.getElementById('prompt');
 const sendBtn = document.getElementById('send-btn');
+const attachBtn = document.getElementById('attach-btn');
+const inputHandle = document.getElementById('input-handle');
+const fileInput = document.getElementById('file-input');
+const attachmentPreviews = document.getElementById('attachment-previews');
+const pendingAttachments = [];
 const frames = {};
 let bots = [];
 let slotCount = DEFAULT_SLOT_COUNT;
@@ -334,18 +340,93 @@ function initDividers() {
   });
 }
 
-function sendToAll() {
-  const text = promptEl.value.trim();
-  if (!text) return;
+function fileToAttachment(file) {
+  if (!file) return null;
+  if (!(file instanceof File)) return null;
+  const isImage = file.type.startsWith('image/');
+  const attachment = {
+    name: file.name || ('pasted-' + Date.now()),
+    type: file.type || 'application/octet-stream',
+    size: file.size,
+    lastModified: file.lastModified,
+    dataUrl: null,
+  };
+  if (isImage) {
+    const reader = new FileReader();
+    reader.onload = () => {
+      attachment.dataUrl = String(reader.result || '');
+      renderAttachmentPreviews();
+    };
+    reader.readAsDataURL(file);
+  }
+  return attachment;
+}
+
+function addFiles(files) {
+  const list = Array.from(files || []);
+  if (!list.length) return;
+  list.forEach(file => {
+    const attachment = fileToAttachment(file);
+    if (attachment) pendingAttachments.push(attachment);
+  });
+  renderAttachmentPreviews();
+  showToast('✓ Added ' + list.length + ' attachment' + (list.length > 1 ? 's' : ''), 'ok');
+}
+
+function renderAttachmentPreviews() {
+  if (!attachmentPreviews) return;
+  attachmentPreviews.innerHTML = '';
+  pendingAttachments.forEach((attachment, index) => {
+    const chip = document.createElement('span');
+    chip.className = 'attachment-chip';
+    if (attachment.type.startsWith('image/') && attachment.dataUrl) {
+      const img = document.createElement('img');
+      img.src = attachment.dataUrl;
+      img.alt = attachment.name;
+      chip.appendChild(img);
+    } else {
+      const icon = document.createElement('span');
+      icon.className = 'attachment-icon';
+      icon.textContent = '📎';
+      chip.appendChild(icon);
+    }
+    const name = document.createElement('span');
+    name.className = 'attachment-name';
+    name.textContent = attachment.name;
+    chip.appendChild(name);
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'attachment-remove';
+    remove.textContent = '×';
+    remove.title = 'Remove ' + attachment.name;
+    remove.addEventListener('click', () => {
+      pendingAttachments.splice(index, 1);
+      renderAttachmentPreviews();
+    });
+    chip.appendChild(remove);
+    attachmentPreviews.appendChild(chip);
+  });
+}
+
+function clearComposer() {
   promptEl.value = '';
   promptEl.style.height = 'auto';
+  pendingAttachments.length = 0;
+  renderAttachmentPreviews();
+}
+
+function sendToAll() {
+  const text = promptEl.value;
+  if (!text.trim() && !pendingAttachments.length) return;
+  const attachments = pendingAttachments.map(item => ({ ...item }));
+  clearComposer();
   let sent = 0;
   bots.forEach(bot => {
     if (!bot.url) return;
     const panel = document.getElementById('panel-' + bot.id);
     if (panel.classList.contains('hidden')) return;
     frames[bot.id].contentWindow.postMessage(
-      { type: 'AI_TRIO_TYPE', text }, '*'
+      { type: 'AI_TRIO_TYPE', text, attachments }, '*'
     );
     sent++;
   });
@@ -353,13 +434,106 @@ function sendToAll() {
 }
 
 sendBtn.addEventListener('click', sendToAll);
+attachBtn?.addEventListener('click', () => fileInput?.click());
+fileInput?.addEventListener('change', () => {
+  addFiles(fileInput.files);
+  fileInput.value = '';
+});
 promptEl.addEventListener('keydown', e => {
   if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendToAll(); }
 });
 promptEl.addEventListener('input', () => {
   promptEl.style.height = 'auto';
-  promptEl.style.height = Math.min(promptEl.scrollHeight, 120) + 'px';
+  promptEl.style.height = Math.max(34, Math.min(promptEl.scrollHeight, 260)) + 'px';
 });
+promptEl.addEventListener('paste', e => {
+  const files = Array.from(e.clipboardData?.files || []);
+  if (!files.length) return;
+  e.preventDefault();
+  addFiles(files);
+});
+inputbar?.addEventListener('dragover', e => {
+  e.preventDefault();
+  inputbar.classList.add('drag-over');
+});
+inputbar?.addEventListener('dragleave', e => {
+  if (!inputbar.contains(e.relatedTarget)) inputbar.classList.remove('drag-over');
+});
+inputbar?.addEventListener('drop', e => {
+  e.preventDefault();
+  inputbar.classList.remove('drag-over');
+  addFiles(e.dataTransfer?.files);
+});
+
+// Floating composer drag support. Position is stored as left/bottom offsets.
+function applyInputbarPosition() {
+  if (!inputbar) return;
+  if (typeof chrome !== 'undefined' && chrome.storage?.local) {
+    chrome.storage.local.get(['aiTrioInputbarPosition'], result => {
+      const pos = result.aiTrioInputbarPosition;
+      if (pos && Number.isFinite(pos.left) && Number.isFinite(pos.bottom)) {
+        inputbar.style.left = pos.left + 'px';
+        inputbar.style.bottom = pos.bottom + 'px';
+        inputbar.style.transform = 'none';
+      }
+    });
+  }
+}
+
+function saveInputbarPosition() {
+  if (!inputbar || typeof chrome === 'undefined' || !chrome.storage?.local) return;
+  const rect = inputbar.getBoundingClientRect();
+  chrome.storage.local.set({
+    aiTrioInputbarPosition: {
+      left: Math.max(8, Math.min(window.innerWidth - rect.width - 8, rect.left)),
+      bottom: Math.max(8, Math.min(window.innerHeight - rect.height - 8, window.innerHeight - rect.bottom)),
+    },
+  });
+}
+
+if (inputHandle && inputbar) {
+  let dragging = false;
+  let startX = 0;
+  let startY = 0;
+  let startLeft = 0;
+  let startBottom = 0;
+
+  inputHandle.addEventListener('mousedown', e => {
+    e.preventDefault();
+    const rect = inputbar.getBoundingClientRect();
+    dragging = true;
+    startX = e.clientX;
+    startY = e.clientY;
+    startLeft = rect.left;
+    startBottom = window.innerHeight - rect.bottom;
+    inputbar.style.left = startLeft + 'px';
+    inputbar.style.bottom = startBottom + 'px';
+    inputbar.style.transform = 'none';
+    inputbar.classList.add('dragging');
+    document.body.style.cursor = 'grabbing';
+    document.body.style.userSelect = 'none';
+  });
+
+  document.addEventListener('mousemove', e => {
+    if (!dragging) return;
+    const width = inputbar.offsetWidth;
+    const height = inputbar.offsetHeight;
+    const left = Math.max(8, Math.min(window.innerWidth - width - 8, startLeft + e.clientX - startX));
+    const bottom = Math.max(8, Math.min(window.innerHeight - height - 8, startBottom - (e.clientY - startY)));
+    inputbar.style.left = left + 'px';
+    inputbar.style.bottom = bottom + 'px';
+  });
+
+  document.addEventListener('mouseup', () => {
+    if (!dragging) return;
+    dragging = false;
+    inputbar.classList.remove('dragging');
+    document.body.style.cursor = '';
+    document.body.style.userSelect = '';
+    saveInputbarPosition();
+  });
+}
+applyInputbarPosition();
 
 window.__aiTrioSlotsCallback = slots => {
   slots = slots.length ? slots : createSlots(DEFAULT_SLOT_COUNT);

@@ -223,10 +223,8 @@ button, input, textarea, select { font-family: inherit; }
   bottom: 22px;
   transform: translateX(-50%);
   width: min(720px, calc(100vw - 40px));
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 12px 14px;
+  display: block;
+  padding: 12px 14px 10px;
   background: rgba(255, 255, 255, 0.96);
   border: 1px solid var(--border);
   border-radius: 14px;
@@ -235,21 +233,47 @@ button, input, textarea, select { font-family: inherit; }
   flex-shrink: 0;
   backdrop-filter: blur(8px);
 }
+#inputbar.dragging { opacity: 0.96; }
+#inputbar.drag-over {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(91, 75, 214, 0.16), 0 12px 36px rgba(20, 24, 40, 0.18);
+}
+.composer-row { display: flex; align-items: flex-end; gap: 10px; }
+#attach-btn {
+  width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--border);
+  background: #f8fafc; color: var(--muted); cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+#attach-btn:hover { color: var(--accent); border-color: var(--accent); }
+.attachment-previews { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.attachment-previews:empty { display: none; }
+.attachment-chip {
+  position: relative; display: flex; align-items: center; gap: 7px; max-width: 220px;
+  padding: 5px 22px 5px 5px; border: 1px solid var(--border); border-radius: 8px; background: #f8fafc;
+}
+.attachment-chip img { width: 30px; height: 30px; object-fit: cover; border-radius: 5px; }
+.attachment-icon { width: 30px; height: 30px; border-radius: 5px; background: #ede9fe; color: var(--accent); display: flex; align-items: center; justify-content: center; font-size: 13px; }
+.attachment-name { font-size: 10px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.attachment-remove {
+  position: absolute; top: 2px; right: 3px; width: 16px; height: 16px; border: none; background: transparent; color: var(--muted); cursor: pointer; font-size: 13px; line-height: 1;
+}
+.attachment-remove:hover { color: #b42318; }
+.input-handle:active { cursor: grabbing; }
 .input-handle {
   width: 30px;
   height: 4px;
   border-radius: 999px;
   background: var(--border);
+  cursor: grab;
   position: absolute;
-  top: 5px;
+  top: 7px;
   left: 50%;
   transform: translateX(-50%);
 }
-#inputbar #prompt { margin-top: 4px; }
+#inputbar #prompt { margin-top: 0; }
 #prompt {
   flex: 1; background: #fff; border: 1px solid var(--border); border-radius: 6px;
   color: #111827; font-size: 12px; padding: 7px 11px; resize: none; outline: none;
-  line-height: 1.5; min-height: 34px; max-height: 120px; transition: border-color 0.15s;
+  line-height: 1.5; min-height: 68px; max-height: 520px; overflow-y: auto; transition: border-color 0.15s;
 }
 #prompt::placeholder { color: #9ca3af; }
 #prompt:focus { border-color: var(--accent); }

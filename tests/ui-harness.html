@@ -11,7 +11,7 @@
   <div id="config-rows"></div><button id="config-save">Save and reload</button>
 </div>
 <div id="panels"></div>
-<div id="inputbar"><textarea id="prompt" placeholder="Send to all configured sites…"></textarea><button id="send-btn">S</button></div>
+<div id="inputbar"><div id="input-handle" class="input-handle"></div><div class="composer-row"><button id="attach-btn">A</button><textarea id="prompt" rows="2" placeholder="Send to all configured sites…"></textarea><button id="send-btn">S</button></div><div id="attachment-previews"></div><input id="file-input" type="file" multiple hidden></div>
 <div id="toast"></div>
 <script>
 window.chrome = { storage: { local: { get: function(keys, cb) { cb({ aiTrioSlotCount: 5, aiTrioSlots: [
@@ -34,10 +34,12 @@ setTimeout(function() {
   var bg = getComputedStyle(document.getElementById('prompt')).backgroundColor;
   var hasSandbox = Array.prototype.some.call(document.querySelectorAll('#panels iframe'), function(f) { return f.hasAttribute('sandbox'); });
   var floating = getComputedStyle(document.getElementById('inputbar')).position === 'fixed';
-  var ok = iframes === 5 && inputs === 5 && count === '5' && bg === 'rgb(255, 255, 255)' && !hasSandbox && floating;
+  var handle = !!document.getElementById('input-handle');
+  var minHeight = parseInt(getComputedStyle(document.getElementById('prompt')).minHeight, 10);
+  var ok = iframes === 5 && inputs === 5 && count === '5' && bg === 'rgb(255, 255, 255)' && !hasSandbox && floating && handle && minHeight === 68;
   var pre = document.createElement('pre');
   pre.id = 'result';
-  pre.textContent = ok ? 'PASS' : 'FAIL iframes=' + iframes + ' inputs=' + inputs + ' count=' + count + ' bg=' + bg + ' sandbox=' + hasSandbox + ' floating=' + floating;
+  pre.textContent = ok ? 'PASS' : 'FAIL iframes=' + iframes + ' inputs=' + inputs + ' count=' + count + ' bg=' + bg + ' sandbox=' + hasSandbox + ' floating=' + floating + ' handle=' + handle + ' minHeight=' + minHeight;
   document.body.appendChild(pre);
 }, 1000);
 </script>

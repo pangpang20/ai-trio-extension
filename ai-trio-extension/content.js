@@ -162,6 +162,72 @@ if (!window.__aiTrioReady) {
     return false;
   }
 
+  function dataUrlToFile(dataUrl, name, type) {
+    const parts = String(dataUrl || '').split(',');
+    if (parts.length < 2) return null;
+    const meta = parts[0];
+    const mimeMatch = meta.match(/^data:([^;]+);base64$/i);
+    const mime = mimeMatch ? mimeMatch[1] : (type || 'application/octet-stream');
+    const binary = atob(parts[1] || '');
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    return new File([bytes], name || ('pasted-' + Date.now()), { type: mime });
+  }
+
+  function setNativeFiles(el, files) {
+    if (!el || !files || !files.length) return;
+    try {
+      const dt = new DataTransfer();
+      files.forEach(file => dt.items.add(file));
+      el.files = dt.files;
+    } catch (e) {
+      try {
+        Object.defineProperty(el, 'files', { value: files, configurable: true });
+      } catch (e2) {}
+    }
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+
+  function pasteTextIntoEditable(el, text) {
+    try { el.focus({ preventScroll: true }); } catch (e) {}
+    const ok = document.execCommand && document.execCommand('insertText', false, text);
+    if (!ok || !el.textContent.trim()) {
+      el.innerText = (el.innerText || '') + text;
+      el.dispatchEvent(new InputEvent('input', { bubbles: true, data: text, inputType: 'insertText' }));
+    }
+  }
+
+  async function deliverAttachments(attachments) {
+    const files = (attachments || [])
+      .map(item => item && item.dataUrl ? dataUrlToFile(item.dataUrl, item.name, item.type) : null)
+      .filter(Boolean);
+    if (!files.length) return false;
+
+    // Prefer a real file input on the page.
+    const fileInput = document.querySelector('input[type="file"][multiple]') || document.querySelector('input[type="file"]');
+    if (fileInput) {
+      setNativeFiles(fileInput, files);
+      return true;
+    }
+
+    // Fall back to a paste event with files, which many modern editors support.
+    const target = pickInput() || document.body;
+    try { target.focus({ preventScroll: true }); } catch (e) {}
+    let dt = null;
+    try { dt = new DataTransfer(); } catch (e) {}
+    if (dt) {
+      files.forEach(file => dt.items.add(file));
+      target.dispatchEvent(new ClipboardEvent('paste', {
+        bubbles: true,
+        cancelable: true,
+        clipboardData: dt,
+      }));
+      return true;
+    }
+    return false;
+  }
+
   async function typeAndSend(text) {
     const el = await waitForInput();
     if (!el) return false;
@@ -184,6 +250,8 @@ if (!window.__aiTrioReady) {
   window.addEventListener('message', event => {
     if (!event.data || event.data.type !== 'AI_TRIO_TYPE') return;
     const text = String(event.data.text || '');
+    const attachments = Array.isArray(event.data.attachments) ? event.data.attachments : [];
     if (text) typeAndSend(text);
+    if (attachments.length) setTimeout(() => deliverAttachments(attachments), 500);
   });
 }
