@@ -14,6 +14,7 @@ const promptEl = document.getElementById('prompt');
 const sendBtn = document.getElementById('send-btn');
 const newChatBtn = document.getElementById('new-chat-btn');
 const attachBtn = document.getElementById('attach-btn');
+const voiceBtn = document.getElementById('voice-btn');
 const inputHandle = document.getElementById('input-handle');
 const fileInput = document.getElementById('file-input');
 const attachmentPreviews = document.getElementById('attachment-previews');
@@ -516,9 +517,24 @@ function requestNewChat() {
 
 newChatBtn?.addEventListener('click', requestNewChat);
 
-// Floating composer drag support. Use transform-only movement during drag to avoid layout thrash.
+// Floating composer drag support. Pointer events + fixed coords, GPU transform while dragging.
 let inputbarPos = null;
 let inputbarDragFrame = 0;
+
+function clamp(value, min, max) {
+  return Math.max(min, Math.min(max, value));
+}
+
+function setInputbarPosition(left, bottom, useTransform) {
+  if (!inputbar) return;
+  if (useTransform) {
+    inputbar.style.transform = 'translate3d(' + (left - inputbarDragBase.left) + 'px,' + (inputbarDragBase.bottom - bottom) + 'px,0)';
+  } else {
+    inputbar.style.left = left + 'px';
+    inputbar.style.bottom = bottom + 'px';
+    inputbar.style.transform = 'translate(-50%, 0)';
+  }
+}
 
 function applyInputbarPosition() {
   if (!inputbar) return;
@@ -527,87 +543,115 @@ function applyInputbarPosition() {
       const pos = result.aiTrioInputbarPosition;
       if (pos && Number.isFinite(pos.left) && Number.isFinite(pos.bottom)) {
         inputbarPos = { left: pos.left, bottom: pos.bottom };
-        inputbar.style.left = inputbarPos.left + 'px';
-        inputbar.style.bottom = inputbarPos.bottom + 'px';
-        inputbar.style.transform = 'none';
+        setInputbarPosition(pos.left, pos.bottom, false);
       }
     });
   }
 }
 
-function commitInputbarPosition(left, bottom) {
-  inputbarPos = { left, bottom };
-  inputbar.style.left = left + 'px';
-  inputbar.style.bottom = bottom + 'px';
-  inputbar.style.transform = 'none';
-}
-
 function saveInputbarPosition() {
   if (!inputbar || !inputbarPos || typeof chrome === 'undefined' || !chrome.storage?.local) return;
-  const rect = inputbar.getBoundingClientRect();
-  chrome.storage.local.set({
-    aiTrioInputbarPosition: {
-      left: Math.max(8, Math.min(window.innerWidth - rect.width - 8, inputbarPos.left)),
-      bottom: Math.max(8, Math.min(window.innerHeight - rect.height - 8, inputbarPos.bottom)),
-    },
-  });
+  chrome.storage.local.set({ aiTrioInputbarPosition: { ...inputbarPos } });
 }
 
-if (inputHandle && inputbar) {
-  let dragging = false;
-  let startX = 0;
-  let startY = 0;
-  let startLeft = 0;
-  let startBottom = 0;
-  let width = 0;
-  let height = 0;
-  let nextLeft = 0;
-  let nextBottom = 0;
+let inputbarDragBase = { left: 0, bottom: 0 };
+let inputbarDragStart = { x: 0, y: 0 };
+let inputbarDragNext = { left: 0, bottom: 0 };
+let inputbarDragging = false;
 
-  inputHandle.addEventListener('mousedown', e => {
+if (inputHandle && inputbar) {
+  inputHandle.addEventListener('pointerdown', e => {
     e.preventDefault();
     const rect = inputbar.getBoundingClientRect();
-    width = rect.width;
-    height = rect.height;
-    startX = e.clientX;
-    startY = e.clientY;
-    startLeft = rect.left;
-    startBottom = window.innerHeight - rect.bottom;
-    nextLeft = startLeft;
-    nextBottom = startBottom;
-    dragging = true;
+    inputbarDragBase = { left: rect.left, bottom: window.innerHeight - rect.bottom };
+    inputbarDragStart = { x: e.clientX, y: e.clientY };
+    inputbarDragNext = { ...inputbarDragBase };
+    inputbarDragging = true;
+    inputbar.setPointerCapture?.(e.pointerId);
     inputbar.classList.add('dragging');
-    document.body.style.cursor = 'grabbing';
-    document.body.style.userSelect = 'none';
   });
 
-  document.addEventListener('mousemove', e => {
-    if (!dragging) return;
-    nextLeft = Math.max(8, Math.min(window.innerWidth - width - 8, startLeft + e.clientX - startX));
-    nextBottom = Math.max(8, Math.min(window.innerHeight - height - 8, startBottom - (e.clientY - startY)));
+  inputbar.addEventListener('pointermove', e => {
+    if (!inputbarDragging) return;
+    const width = inputbar.offsetWidth;
+    const height = inputbar.offsetHeight;
+    inputbarDragNext = {
+      left: clamp(inputbarDragBase.left + e.clientX - inputbarDragStart.x, 8, window.innerWidth - width - 8),
+      bottom: clamp(inputbarDragBase.bottom - (e.clientY - inputbarDragStart.y), 8, window.innerHeight - height - 8),
+    };
     if (inputbarDragFrame) return;
     inputbarDragFrame = requestAnimationFrame(() => {
       inputbarDragFrame = 0;
-      if (!dragging) return;
-      inputbar.style.transform = 'translate3d(' + (nextLeft - startLeft) + 'px,' + (startBottom - nextBottom) + 'px,0)';
+      if (!inputbarDragging) return;
+      setInputbarPosition(inputbarDragNext.left, inputbarDragNext.bottom, true);
     });
-  }, { passive: true });
+  });
 
-  document.addEventListener('mouseup', () => {
-    if (!dragging) return;
-    dragging = false;
+  const stopDrag = () => {
+    if (!inputbarDragging) return;
+    inputbarDragging = false;
     if (inputbarDragFrame) {
       cancelAnimationFrame(inputbarDragFrame);
       inputbarDragFrame = 0;
     }
-    commitInputbarPosition(nextLeft, nextBottom);
+    inputbarPos = { ...inputbarDragNext };
+    setInputbarPosition(inputbarPos.left, inputbarPos.bottom, false);
     inputbar.classList.remove('dragging');
-    document.body.style.cursor = '';
-    document.body.style.userSelect = '';
     saveInputbarPosition();
-  });
+  };
+  inputbar.addEventListener('pointerup', stopDrag);
+  inputbar.addEventListener('pointercancel', stopDrag);
+  if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+    window.addEventListener('blur', stopDrag);
+  }
 }
 applyInputbarPosition();
+
+// ── Voice input (Web Speech API, zh-CN) ─────────────────────────────────────
+let recognition = null;
+let voiceActive = false;
+
+function appendVoiceText(text) {
+  if (!text) return;
+  const value = promptEl.value;
+  promptEl.value = value ? value + (/s$/.test(value) ? '' : ' ') + text : text;
+  promptEl.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
+function stopVoiceInput() {
+  voiceActive = false;
+  voiceBtn?.classList.remove('listening');
+  if (recognition) {
+    try { recognition.stop(); } catch (e) {}
+  }
+}
+
+function startVoiceInput() {
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRecognition) {
+    showToast('当前浏览器不支持语音输入', 'warn');
+    return;
+  }
+  if (voiceActive) { stopVoiceInput(); return; }
+  recognition = new SpeechRecognition();
+  recognition.lang = 'zh-CN';
+  recognition.continuous = true;
+  recognition.interimResults = true;
+  recognition.onresult = event => {
+    let finalText = '';
+    for (let i = event.resultIndex; i < event.results.length; i++) {
+      if (event.results[i].isFinal) finalText += event.results[i][0].transcript;
+    }
+    appendVoiceText(finalText);
+  };
+  recognition.onerror = () => stopVoiceInput();
+  recognition.onend = () => stopVoiceInput();
+  voiceActive = true;
+  voiceBtn?.classList.add('listening');
+  try { recognition.start(); } catch (e) { stopVoiceInput(); }
+}
+
+voiceBtn?.addEventListener('click', startVoiceInput);
 
 window.__aiTrioSlotsCallback = slots => {
   slots = slots.length ? slots : createSlots(DEFAULT_SLOT_COUNT);
