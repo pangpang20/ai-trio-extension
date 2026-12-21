@@ -5,6 +5,7 @@ const panelsEl = document.getElementById('panels');
 const configBtn = document.getElementById('config-btn');
 const configPanel = document.getElementById('config-panel');
 const configRows = document.getElementById('config-rows');
+const activeTabsEl = document.getElementById('active-tabs');
 const configSave = document.getElementById('config-save');
 const configClose = document.getElementById('config-close');
 const slotCountEl = document.getElementById('slot-count');
@@ -23,42 +24,111 @@ function showToast(msg, type) {
 }
 
 function renderConfigRows() {
-  configRows.innerHTML = '';
+  if (configRows.firstChild) {
+    while (configRows.firstChild) configRows.removeChild(configRows.firstChild);
+  }
   bots.forEach(bot => {
     const row = document.createElement('div');
     row.className = 'config-row';
+
     const label = document.createElement('label');
     label.textContent = bot.name;
     label.htmlFor = 'config-' + bot.id;
+
     const input = document.createElement('input');
     input.type = 'text';
     input.id = 'config-' + bot.id;
     input.dataset.id = bot.id;
     input.value = bot.url;
     input.placeholder = 'https://example.com';
+
+    const clearBtn = document.createElement('button');
+    clearBtn.type = 'button';
+    clearBtn.className = 'config-clear-btn';
+    clearBtn.textContent = '清空';
+    clearBtn.title = 'Clear ' + bot.name;
+    clearBtn.dataset.clearId = bot.id;
+    clearBtn.addEventListener('click', () => {
+      input.value = '';
+      bot.url = '';
+      input.focus();
+    });
+
     row.appendChild(label);
     row.appendChild(input);
+    row.appendChild(clearBtn);
     configRows.appendChild(row);
   });
 }
 
 function syncConfigRowCount(count) {
+  const entries = [...configRows.querySelectorAll('input')].map(input => ({
+    id: input.dataset.id,
+    url: input.value.trim(),
+  }));
+  const source = entries.length ? entries : bots.map(bot => ({ id: bot.id, url: bot.url }));
   const safeCount = normalizeSlotCount(count);
   const base = createSlots(safeCount);
   bots = base.map(slot => {
-    const existing = bots.find(bot => bot.id === slot.id);
-    return existing ? { ...existing, ...slot } : slot;
+    const saved = source.find(item => item.id === slot.id);
+    return saved ? { ...slot, url: saved.url } : slot;
   });
   slotCount = safeCount;
   renderConfigRows();
 }
 
+function renderActiveTabs() {
+  if (!activeTabsEl) return;
+  activeTabsEl.innerHTML = '';
+  if (typeof chrome === 'undefined' || !chrome.tabs || !chrome.tabs.query) {
+    activeTabsEl.textContent = 'Tab list is available when loaded as an extension.';
+    return;
+  }
+  chrome.tabs.query({}, tabs => {
+    const list = (tabs || []).filter(tab => tab.url && tab.url.indexOf('http') === 0);
+    if (!list.length) {
+      activeTabsEl.textContent = 'No active http(s) tabs found.';
+      return;
+    }
+    list.forEach(tab => {
+      const item = document.createElement('button');
+      item.type = 'button';
+      item.className = 'active-tab-item';
+      item.dataset.url = tab.url;
+      item.title = tab.url;
+      const title = document.createElement('span');
+      title.className = 'active-tab-title';
+      title.textContent = tab.title || tab.url;
+      const url = document.createElement('span');
+      url.className = 'active-tab-url';
+      url.textContent = tab.url;
+      item.appendChild(title);
+      item.appendChild(url);
+      activeTabsEl.appendChild(item);
+    });
+  });
+}
+
+activeTabsEl?.addEventListener('click', e => {
+  const item = e.target.closest('.active-tab-item');
+  if (!item) return;
+  const target = configRows.querySelector('input:not([value])') || configRows.querySelector('input');
+  if (!target) return;
+  target.value = item.dataset.url;
+  const bot = bots.find(b => b.id === target.dataset.id);
+  if (bot) bot.url = item.dataset.url;
+  showToast('✓ Selected tab added', 'ok');
+});
+
 function openConfig() {
   slotCountEl.value = String(slotCount);
   renderConfigRows();
+  renderActiveTabs();
   configPanel.classList.add('open');
   configBtn.classList.add('active');
-  setTimeout(() => configRows.querySelector('input')?.focus(), 50);
+  // Do not auto-focus: extension pages disallow focus without user activation.
+  // The config button click itself is the user's activation.
+  // setTimeout(() => configRows.querySelector('input')?.focus(), 50);
 }
 
 function closeConfig() {
@@ -161,9 +231,7 @@ function buildPanels(slots) {
     const iframe = document.createElement('iframe');
     iframe.id = 'frame-' + bot.id;
     iframe.src = bot.url;
-    iframe.setAttribute('sandbox',
-      'allow-scripts allow-same-origin allow-forms allow-popups allow-modals allow-storage-access-by-user-activation');
-    iframe.setAttribute('allow', 'clipboard-read; clipboard-write; microphone');
+    iframe.setAttribute('allow', 'clipboard-read; clipboard-write; microphone; storage-access');
     iframe.addEventListener('load', () => setTimeout(() => loader.classList.add('gone'), 600));
 
     panel.appendChild(urlbar);
@@ -211,7 +279,10 @@ reloadsEl.addEventListener('click', e => {
     const input = document.getElementById('urlinput-' + id);
     const isOpen = urlbar.classList.toggle('open');
     urlBtn.classList.toggle('active', isOpen);
-    if (isOpen) setTimeout(() => input.focus(), 210);
+    if (isOpen) {
+      // URL input focus is triggered by the click on the ⌁ button (user activation).
+      input.focus();
+    }
   }
 });
 
@@ -297,3 +368,8 @@ window.__aiTrioSlotsCallback = slots => {
   buildPanels(slots);
 };
 loadSlots();
+
+// Expose a tiny test hook for asserting config state without a real browser UI.
+if (typeof window !== 'undefined') {
+  window.__aiTrioGetBots = () => bots;
+}

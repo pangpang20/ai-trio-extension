@@ -52,7 +52,8 @@
 
 ## Git 提交
 
-- 待提交。
+- 上一提交：`dabebd9 feat: configurable website slots and shared input`
+- 本轮待提交：登录共享、Grok/ChatGPT 输入修复、活动标签页选择、槽位保留与清空、logo 与浮动输入框优化。
 
 ## 未解决事项
 

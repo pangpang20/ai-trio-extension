@@ -32,10 +32,12 @@ setTimeout(function() {
   var inputs = document.querySelectorAll('#config-rows input').length;
   var count = document.getElementById('slot-count').value;
   var bg = getComputedStyle(document.getElementById('prompt')).backgroundColor;
-  var ok = iframes === 5 && inputs === 5 && count === '5' && bg === 'rgb(255, 255, 255)';
+  var hasSandbox = Array.prototype.some.call(document.querySelectorAll('#panels iframe'), function(f) { return f.hasAttribute('sandbox'); });
+  var floating = getComputedStyle(document.getElementById('inputbar')).position === 'fixed';
+  var ok = iframes === 5 && inputs === 5 && count === '5' && bg === 'rgb(255, 255, 255)' && !hasSandbox && floating;
   var pre = document.createElement('pre');
   pre.id = 'result';
-  pre.textContent = ok ? 'PASS' : 'FAIL iframes=' + iframes + ' inputs=' + inputs + ' count=' + count + ' bg=' + bg;
+  pre.textContent = ok ? 'PASS' : 'FAIL iframes=' + iframes + ' inputs=' + inputs + ' count=' + count + ' bg=' + bg + ' sandbox=' + hasSandbox + ' floating=' + floating;
   document.body.appendChild(pre);
 }, 1000);
 </script>

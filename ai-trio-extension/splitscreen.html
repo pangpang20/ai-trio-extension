@@ -11,11 +11,15 @@
 <body>
 
 <div id="topbar">
-  <div class="logo">
-    <span class="logo-bar" style="background:#19c37d"></span>
-    <span class="logo-bar" style="background:#d97959"></span>
-    <span class="logo-bar" style="background:#4a9eff"></span>
-    AI TRIO
+  <div class="logo" aria-label="AI Trio">
+    <span class="logo-mark" aria-hidden="true">
+      <span class="logo-orbit"></span>
+      <span class="logo-core">AI</span>
+      <span class="logo-spark logo-spark-1"></span>
+      <span class="logo-spark logo-spark-2"></span>
+      <span class="logo-spark logo-spark-3"></span>
+    </span>
+    <span class="logo-text">AI<span>Trio</span></span>
   </div>
   <div class="sep"></div>
   <button id="config-btn" type="button" title="Configure website URLs">⚙ Config</button>
@@ -30,9 +34,13 @@
   <div class="config-head">
     <div>
       <div class="config-title">Configure websites</div>
-      <div class="config-hint">Choose 2-5 slots. Empty URLs are ignored. Saved in this browser.</div>
+      <div class="config-hint">Select tabs below or paste URLs. Keeping slots preserves the first entries.</div>
     </div>
     <button id="config-close" type="button" title="Close">×</button>
+  </div>
+  <div class="config-tabs-section">
+    <div class="config-section-title">Active tabs</div>
+    <div id="active-tabs"></div>
   </div>
   <div class="config-count-row">
     <label for="slot-count">Number of slots</label>
@@ -49,7 +57,8 @@
 
 <div id="panels"></div>
 
-<div id="inputbar">
+<div id="inputbar" class="floating-input">
+  <div class="input-handle" title="Floating input"></div>
   <textarea id="prompt" placeholder="Send to all configured sites… (Enter ↵ to send · Shift+Enter for new line)" rows="1"></textarea>
   <button id="send-btn" title="Send to all configured sites">
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">

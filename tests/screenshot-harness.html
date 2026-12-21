@@ -1,22 +1,23 @@
 <!DOCTYPE html>
 <html><head><meta charset="utf-8"><link rel="stylesheet" href="../ai-trio-extension/splitscreen.css"><title>AI Trio UI Screenshot Harness</title></head><body>
 <div id="topbar">
-  <div class="logo"><span class="logo-bar" style="background:#19c37d"></span><span class="logo-bar" style="background:#d97959"></span><span class="logo-bar" style="background:#4a9eff"></span>AI TRIO</div>
+  <div class="logo" aria-label="AI Trio"><span class="logo-mark" aria-hidden="true"><span class="logo-orbit"></span><span class="logo-core">AI</span><span class="logo-spark logo-spark-1"></span><span class="logo-spark logo-spark-2"></span><span class="logo-spark logo-spark-3"></span></span><span class="logo-text">AI<span>Trio</span></span></div>
   <div class="sep"></div><button id="config-btn" type="button">⚙ Config</button>
   <div class="sep"></div><div id="toggles"></div><div class="sep"></div><div id="reloads"></div><div class="spacer"></div>
 </div>
 <div id="config-panel" class="open">
+  <div class="config-tabs-section"><div class="config-section-title">Active tabs</div><div id="active-tabs"><button class="active-tab-item"><span class="active-tab-title">ChatGPT</span><span class="active-tab-url">https://chatgpt.com</span></button><button class="active-tab-item"><span class="active-tab-title">Grok</span><span class="active-tab-url">https://grok.com</span></button></div></div>
   <div class="config-head"><div><div class="config-title">Configure websites</div><div class="config-hint">Choose 2-5 slots. Empty URLs are ignored. Saved in this browser.</div></div><button id="config-close">×</button></div>
   <div class="config-count-row"><label for="slot-count">Number of slots</label><select id="slot-count"><option value="2">2</option><option value="3">3</option><option value="4" selected>4</option><option value="5">5</option></select></div>
   <div id="config-rows">
-    <div class="config-row"><label>Site 1</label><input value="https://chat.example"></div>
-    <div class="config-row"><label>Site 2</label><input value="https://docs.example"></div>
-    <div class="config-row"><label>Site 3</label><input value="https://mail.example"></div>
-    <div class="config-row"><label>Site 4</label><input placeholder="https://example.com"></div>
+    <div class="config-row"><label>Site 1</label><input value="https://chat.example"><button class="config-clear-btn">清空</button></div>
+    <div class="config-row"><label>Site 2</label><input value="https://docs.example"><button class="config-clear-btn">清空</button></div>
+    <div class="config-row"><label>Site 3</label><input value="https://mail.example"><button class="config-clear-btn">清空</button></div>
+    <div class="config-row"><label>Site 4</label><input placeholder="https://example.com"><button class="config-clear-btn">清空</button></div>
   </div>
   <button id="config-save">Save and reload</button>
 </div>
-<div id="panels"></div>
-<div id="inputbar"><textarea id="prompt" placeholder="Send to all configured sites… (Enter ↵ to send · Shift+Enter for new line)"></textarea><button id="send-btn">S</button></div>
+<div id="panels"><div class="panel"><iframe src="about:blank"></iframe></div><div class="panel"><iframe src="about:blank"></iframe></div></div>
+<div id="inputbar" class="floating-input"><textarea id="prompt" placeholder="Send to all configured sites… (Enter ↵ to send · Shift+Enter for new line)"></textarea><button id="send-btn">S</button></div>
 <div id="toast"></div>
 </body></html>
