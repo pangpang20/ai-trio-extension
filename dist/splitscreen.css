@@ -261,6 +261,25 @@ button, input, textarea, select { font-family: inherit; }
   position: absolute; top: 2px; right: 3px; width: 16px; height: 16px; border: none; background: transparent; color: var(--muted); cursor: pointer; font-size: 13px; line-height: 1;
 }
 .attachment-remove:hover { color: #b42318; }
+.composer-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 8px;
+}
+#new-chat-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid var(--border);
+  background: #f8fafc;
+  color: var(--text);
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 11px;
+  cursor: pointer;
+}
+#new-chat-btn:hover { border-color: var(--accent); color: var(--accent); background: #f5f3ff; }
+#new-chat-btn span { font-size: 14px; line-height: 1; }
 .input-handle:active { cursor: grabbing; }
 .input-handle {
   width: 30px;

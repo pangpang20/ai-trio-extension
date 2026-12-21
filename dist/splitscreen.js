@@ -12,6 +12,7 @@ const configClose = document.getElementById('config-close');
 const slotCountEl = document.getElementById('slot-count');
 const promptEl = document.getElementById('prompt');
 const sendBtn = document.getElementById('send-btn');
+const newChatBtn = document.getElementById('new-chat-btn');
 const attachBtn = document.getElementById('attach-btn');
 const inputHandle = document.getElementById('input-handle');
 const fileInput = document.getElementById('file-input');
@@ -499,6 +500,21 @@ inputbar?.addEventListener('drop', e => {
   inputbar.classList.remove('drag-over');
   addFiles(e.dataTransfer?.files);
 });
+
+function requestNewChat() {
+  clearComposer();
+  let sent = 0;
+  bots.forEach(bot => {
+    if (!bot.url) return;
+    const panel = document.getElementById('panel-' + bot.id);
+    if (panel.classList.contains('hidden')) return;
+    frames[bot.id].contentWindow.postMessage({ type: 'AI_TRIO_NEW_CHAT' }, '*');
+    sent++;
+  });
+  if (sent > 0) showToast('✓ 已为 ' + sent + ' 个站点新建会话', 'ok');
+}
+
+newChatBtn?.addEventListener('click', requestNewChat);
 
 // Floating composer drag support. Use transform-only movement during drag to avoid layout thrash.
 let inputbarPos = null;

@@ -27,6 +27,17 @@ if (!window.__aiTrioReady) {
     '[contenteditable="true"]',
   ];
 
+  const NEW_CHAT_SELECTORS = [
+    'a[aria-label*="new chat" i]',
+    'button[aria-label*="new chat" i]',
+    'a[title*="new chat" i]',
+    'button[title*="new chat" i]',
+    'a[data-testid*="new-chat" i]',
+    'button[data-testid*="new-chat" i]',
+    'a[href*="new" i]',
+    'button',
+  ];
+
   const SEND_SELECTORS = [
     'button[data-testid="send-button"]',
     'button[aria-label="Send prompt"]',
@@ -247,8 +258,31 @@ if (!window.__aiTrioReady) {
     return true;
   }
 
+  function isNewChatButton(el) {
+    if (!canClick(el)) return false;
+    const text = ((el.innerText || el.textContent || '') + ' ' + (el.getAttribute('aria-label') || '') + ' ' + (el.getAttribute('title') || '')).toLowerCase();
+    return text.includes('new chat') || text.includes('new conversation') || text.includes('新建会话') || text.includes('新会话') || text.includes('新聊天');
+  }
+
+  async function startNewChat() {
+    const candidates = collect(NEW_CHAT_SELECTORS, canClick);
+    const exact = candidates.find(isNewChatButton);
+    if (exact) {
+      exact.click();
+      return true;
+    }
+    // Last resort: reload the current page; many sites open a fresh chat on root reload.
+    try { location.reload(); return true; } catch (e) {}
+    return false;
+  }
+
   window.addEventListener('message', async event => {
-    if (!event.data || event.data.type !== 'AI_TRIO_TYPE') return;
+    if (!event.data) return;
+    if (event.data.type === 'AI_TRIO_NEW_CHAT') {
+      startNewChat();
+      return;
+    }
+    if (event.data.type !== 'AI_TRIO_TYPE') return;
     const text = String(event.data.text || '');
     const attachments = Array.isArray(event.data.attachments) ? event.data.attachments : [];
     // Attachments must be attached before the send button is activated.
