@@ -521,9 +521,13 @@ function requestNewChat() {
 
 newChatBtn?.addEventListener('click', requestNewChat);
 
-// Floating composer drag support. Pointer events + fixed coords, GPU transform while dragging.
+// Floating composer drag support. First frame anchors left/bottom, then transform-only movement.
 let inputbarPos = null;
 let inputbarDragFrame = 0;
+let inputbarDragBase = { left: 0, bottom: 0 };
+let inputbarDragStart = { x: 0, y: 0 };
+let inputbarDragNext = { left: 0, bottom: 0 };
+let inputbarDragging = false;
 
 function clamp(value, min, max) {
   return Math.max(min, Math.min(max, value));
@@ -536,7 +540,7 @@ function setInputbarPosition(left, bottom, useTransform) {
   } else {
     inputbar.style.left = left + 'px';
     inputbar.style.bottom = bottom + 'px';
-    inputbar.style.transform = 'translate(-50%, 0)';
+    inputbar.style.transform = 'translate3d(0,0,0)';
   }
 }
 
@@ -558,11 +562,6 @@ function saveInputbarPosition() {
   chrome.storage.local.set({ aiTrioInputbarPosition: { ...inputbarPos } });
 }
 
-let inputbarDragBase = { left: 0, bottom: 0 };
-let inputbarDragStart = { x: 0, y: 0 };
-let inputbarDragNext = { left: 0, bottom: 0 };
-let inputbarDragging = false;
-
 if (inputHandle && inputbar) {
   inputHandle.addEventListener('pointerdown', e => {
     e.preventDefault();
@@ -570,15 +569,19 @@ if (inputHandle && inputbar) {
     inputbarDragBase = { left: rect.left, bottom: window.innerHeight - rect.bottom };
     inputbarDragStart = { x: e.clientX, y: e.clientY };
     inputbarDragNext = { ...inputbarDragBase };
+    inputbar.style.left = inputbarDragBase.left + 'px';
+    inputbar.style.bottom = inputbarDragBase.bottom + 'px';
+    inputbar.style.transform = 'translate3d(0,0,0)';
     inputbarDragging = true;
-    inputbar.setPointerCapture?.(e.pointerId);
+    try { inputHandle.setPointerCapture?.(e.pointerId); } catch (err) {}
     inputbar.classList.add('dragging');
   });
 
-  inputbar.addEventListener('pointermove', e => {
+  inputHandle.addEventListener('pointermove', e => {
     if (!inputbarDragging) return;
-    const width = inputbar.offsetWidth;
-    const height = inputbar.offsetHeight;
+    const rect = inputbar.getBoundingClientRect();
+    const width = rect.width;
+    const height = rect.height;
     inputbarDragNext = {
       left: clamp(inputbarDragBase.left + e.clientX - inputbarDragStart.x, 8, window.innerWidth - width - 8),
       bottom: clamp(inputbarDragBase.bottom - (e.clientY - inputbarDragStart.y), 8, window.innerHeight - height - 8),
@@ -603,8 +606,8 @@ if (inputHandle && inputbar) {
     inputbar.classList.remove('dragging');
     saveInputbarPosition();
   };
-  inputbar.addEventListener('pointerup', stopDrag);
-  inputbar.addEventListener('pointercancel', stopDrag);
+  inputHandle.addEventListener('pointerup', stopDrag);
+  inputHandle.addEventListener('pointercancel', stopDrag);
   if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
     window.addEventListener('blur', stopDrag);
   }

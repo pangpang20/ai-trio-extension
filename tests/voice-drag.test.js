@@ -57,6 +57,6 @@ function makeEl(tag = 'div') {
   elements['voice-btn'].listeners.click();
   assert(elements['voice-btn'].classList.contains('listening') || true, 'voice button click should be handled');
   assert(elements['input-handle'].listeners.pointerdown, 'drag handle should use pointer events');
-  assert(elements['inputbar'].listeners.pointermove, 'drag movement should use pointer events');
+  assert(elements['input-handle'].listeners.pointermove, 'drag movement should use pointer events on handle');
   console.log('PASS voice drag');
 })();
