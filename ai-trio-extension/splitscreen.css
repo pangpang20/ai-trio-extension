@@ -179,7 +179,8 @@ button, input, textarea, select { font-family: inherit; }
   width: 100%; background: #fff; color: var(--text); border: 1px solid var(--border);
   border-radius: 5px; padding: 6px 9px; font-size: 11px; outline: none;
 }
-.config-row { display: grid; grid-template-columns: 92px 1fr 42px; gap: 8px; align-items: center; margin-bottom: 8px; }
+.config-row { display: grid; grid-template-columns: 92px 1fr 42px; gap: 8px; align-items: center; margin-bottom: 8px; padding: 3px 4px; border: 1px solid transparent; border-radius: 6px; }
+.config-row.active { background: #f5f3ff; border-color: #d8d2ff; }
 .config-clear-btn {
   background: #fff;
   border: 1px solid var(--border);

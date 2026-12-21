@@ -247,11 +247,15 @@ if (!window.__aiTrioReady) {
     return true;
   }
 
-  window.addEventListener('message', event => {
+  window.addEventListener('message', async event => {
     if (!event.data || event.data.type !== 'AI_TRIO_TYPE') return;
     const text = String(event.data.text || '');
     const attachments = Array.isArray(event.data.attachments) ? event.data.attachments : [];
-    if (text) typeAndSend(text);
-    if (attachments.length) setTimeout(() => deliverAttachments(attachments), 500);
+    // Attachments must be attached before the send button is activated.
+    if (attachments.length) {
+      await deliverAttachments(attachments);
+      await sleep(600);
+    }
+    if (text) await typeAndSend(text);
   });
 }

@@ -37,6 +37,6 @@ const path = require('path');
   const dataUrl = 'data:image/png;base64,' + Buffer.from('png').toString('base64');
   await listeners.message({ data: { type: 'AI_TRIO_TYPE', text: '', attachments: [{ name: 'a.png', type: 'image/png', dataUrl }] } });
   await new Promise(r => setTimeout(r, 700));
-  assert(fileInput.files && fileInput.files.length === 1, 'attachment should be set on page file input');
+  assert(fileInput.files && fileInput.files.length === 1, 'PDF document should be set on page file input');
   console.log('PASS content attachment');
 })();

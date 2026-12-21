@@ -20,6 +20,7 @@ const pendingAttachments = [];
 const frames = {};
 let bots = [];
 let slotCount = DEFAULT_SLOT_COUNT;
+let activeConfigInput = null;
 
 function showToast(msg, type) {
   const t = document.getElementById('toast');
@@ -27,6 +28,14 @@ function showToast(msg, type) {
   t.className = 'show' + (type ? ' ' + type : '');
   clearTimeout(t._t);
   t._t = setTimeout(() => { t.className = ''; }, 2500);
+}
+
+function markActiveConfigInput() {
+  const rows = configRows.querySelectorAll('.config-row');
+  rows.forEach(row => row.classList.remove('active'));
+  if (activeConfigInput && activeConfigInput.parentElement) {
+    activeConfigInput.parentElement.classList.add('active');
+  }
 }
 
 function renderConfigRows() {
@@ -47,6 +56,10 @@ function renderConfigRows() {
     input.dataset.id = bot.id;
     input.value = bot.url;
     input.placeholder = 'https://example.com';
+    input.addEventListener('focus', () => {
+      activeConfigInput = input;
+      markActiveConfigInput();
+    });
 
     const clearBtn = document.createElement('button');
     clearBtn.type = 'button';
@@ -65,6 +78,11 @@ function renderConfigRows() {
     row.appendChild(clearBtn);
     configRows.appendChild(row);
   });
+
+  if (!activeConfigInput || !configRows.contains(activeConfigInput)) {
+    activeConfigInput = null;
+  }
+  markActiveConfigInput();
 }
 
 function syncConfigRowCount(count) {
@@ -115,12 +133,32 @@ function renderActiveTabs() {
   });
 }
 
+function isConfigInput(el) {
+  return !!el && el.tagName === 'INPUT' && !!el.dataset && !!el.dataset.id;
+}
+
+function getTargetConfigInput() {
+  const focused = document.activeElement;
+  if (isConfigInput(focused)) return focused;
+  if (isConfigInput(activeConfigInput)) return activeConfigInput;
+  const inputs = configRows.querySelectorAll('input');
+  return inputs.length ? inputs[0] : null;
+}
+
+// Keep the caret in the current Site input when clicking a tab from Active tabs.
+activeTabsEl?.addEventListener('mousedown', e => {
+  const item = e.target.closest && e.target.closest('.active-tab-item');
+  if (item) e.preventDefault();
+});
+
 activeTabsEl?.addEventListener('click', e => {
-  const item = e.target.closest('.active-tab-item');
+  const item = e.target.closest && e.target.closest('.active-tab-item');
   if (!item) return;
-  const target = configRows.querySelector('input:not([value])') || configRows.querySelector('input');
+  const target = getTargetConfigInput();
   if (!target) return;
   target.value = item.dataset.url;
+  activeConfigInput = target;
+  markActiveConfigInput();
   const bot = bots.find(b => b.id === target.dataset.id);
   if (bot) bot.url = item.dataset.url;
   showToast('✓ Selected tab added', 'ok');
@@ -343,7 +381,6 @@ function initDividers() {
 function fileToAttachment(file) {
   if (!file) return null;
   if (!(file instanceof File)) return null;
-  const isImage = file.type.startsWith('image/');
   const attachment = {
     name: file.name || ('pasted-' + Date.now()),
     type: file.type || 'application/octet-stream',
@@ -351,14 +388,12 @@ function fileToAttachment(file) {
     lastModified: file.lastModified,
     dataUrl: null,
   };
-  if (isImage) {
-    const reader = new FileReader();
-    reader.onload = () => {
-      attachment.dataUrl = String(reader.result || '');
-      renderAttachmentPreviews();
-    };
-    reader.readAsDataURL(file);
-  }
+  const reader = new FileReader();
+  reader.onload = () => {
+    attachment.dataUrl = String(reader.result || '');
+    renderAttachmentPreviews();
+  };
+  reader.readAsDataURL(file);
   return attachment;
 }
 
