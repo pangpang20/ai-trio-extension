@@ -615,23 +615,58 @@ if (inputHandle && inputbar) {
 applyInputbarPosition();
 
 // ── Voice input ────────────────────────────────────────────────────────────
-// Chrome MV3 extension pages do not reliably expose the Web Speech API.
-// Ask each configured site's content script to start recognition in that page context.
-function requestVoiceInput() {
-  let sent = 0;
-  bots.forEach(bot => {
-    if (!bot.url) return;
-    const panel = document.getElementById('panel-' + bot.id);
-    if (panel && panel.classList.contains('hidden')) return;
-    frames[bot.id]?.contentWindow.postMessage({ type: 'AI_TRIO_VOICE' }, '*');
-    sent++;
-  });
-  voiceBtn?.classList.add('listening');
-  showToast(sent ? '✓ 已开启 ' + sent + ' 个站点的语音输入' : '请先配置站点', sent ? 'ok' : 'warn');
-  setTimeout(() => voiceBtn?.classList.remove('listening'), 1500);
+// Use Chrome's built-in Web Speech recognition from the extension page.
+let chromeRecognition = null;
+let chromeVoiceActive = false;
+
+function appendVoiceText(text) {
+  if (!text) return;
+  const value = promptEl.value;
+  const needsSpace = value.length > 0 && value[value.length - 1].trim() !== '';
+  promptEl.value = needsSpace ? value + ' ' + text : value + text;
+  promptEl.dispatchEvent(new Event('input', { bubbles: true }));
 }
 
-voiceBtn?.addEventListener('click', requestVoiceInput);
+function stopChromeVoiceInput() {
+  chromeVoiceActive = false;
+  voiceBtn?.classList.remove('listening');
+  if (chromeRecognition) {
+    try { chromeRecognition.stop(); } catch (e) {}
+  }
+}
+
+function startChromeVoiceInput() {
+  const SpeechRecognition = window.webkitSpeechRecognition || window.SpeechRecognition;
+  if (!SpeechRecognition) {
+    showToast('当前浏览器不支持扩展语音识别，请使用 Windows 语音输入 Win+H 后粘贴文本', 'warn');
+    return;
+  }
+  if (chromeVoiceActive) { stopChromeVoiceInput(); return; }
+  chromeRecognition = new SpeechRecognition();
+  chromeRecognition.lang = 'zh-CN';
+  chromeRecognition.continuous = true;
+  chromeRecognition.interimResults = false;
+  chromeRecognition.onresult = event => {
+    let text = '';
+    for (let i = event.resultIndex; i < event.results.length; i++) {
+      if (event.results[i].isFinal) text += event.results[i][0].transcript;
+    }
+    appendVoiceText(text);
+  };
+  chromeRecognition.onerror = event => {
+    stopChromeVoiceInput();
+    if (event.error !== 'no-speech' && event.error !== 'aborted') {
+      showToast('语音识别失败：' + event.error, 'warn');
+    }
+  };
+  chromeRecognition.onend = stopChromeVoiceInput;
+  chromeVoiceActive = true;
+  voiceBtn?.classList.add('listening');
+  showToast('🎙 正在聆听… 识别结果会写入下方文本框，再点发送', 'ok');
+  try { chromeRecognition.start(); } catch (e) { stopChromeVoiceInput(); }
+}
+
+voiceBtn?.addEventListener('click', startChromeVoiceInput);
 
 window.__aiTrioSlotsCallback = slots => {
   slots = slots.length ? slots : createSlots(DEFAULT_SLOT_COUNT);

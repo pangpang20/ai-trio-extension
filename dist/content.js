@@ -258,40 +258,6 @@ if (!window.__aiTrioReady) {
     return true;
   }
 
-  let pageRecognition = null;
-  let pageVoiceActive = false;
-
-  function startPageVoiceInput() {
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SpeechRecognition) return false;
-    if (pageVoiceActive) {
-      try { pageRecognition.stop(); } catch (e) {}
-      pageVoiceActive = false;
-      return true;
-    }
-    pageRecognition = new SpeechRecognition();
-    pageRecognition.lang = 'zh-CN';
-    pageRecognition.continuous = true;
-    pageRecognition.interimResults = false;
-    pageRecognition.onresult = event => {
-      const el = pickInput();
-      if (!el) return;
-      let text = '';
-      for (let i = event.resultIndex; i < event.results.length; i++) {
-        if (event.results[i].isFinal) text += event.results[i][0].transcript;
-      }
-      if (!text) return;
-      const isEditable = el.isContentEditable || el.getAttribute('contenteditable') === 'true';
-      if (isEditable) pasteTextIntoEditable(el, text);
-      else setNativeValue(el, String(el.value || '') + text);
-    };
-    pageRecognition.onerror = () => { pageVoiceActive = false; };
-    pageRecognition.onend = () => { pageVoiceActive = false; };
-    pageVoiceActive = true;
-    try { pageRecognition.start(); } catch (e) { pageVoiceActive = false; return false; }
-    return true;
-  }
-
   function isNewChatButton(el) {
     if (!canClick(el)) return false;
     const text = ((el.innerText || el.textContent || '') + ' ' + (el.getAttribute('aria-label') || '') + ' ' + (el.getAttribute('title') || '')).toLowerCase();
@@ -314,10 +280,6 @@ if (!window.__aiTrioReady) {
     if (!event.data) return;
     if (event.data.type === 'AI_TRIO_NEW_CHAT') {
       startNewChat();
-      return;
-    }
-    if (event.data.type === 'AI_TRIO_VOICE') {
-      startPageVoiceInput();
       return;
     }
     if (event.data.type !== 'AI_TRIO_TYPE') return;
