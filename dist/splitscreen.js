@@ -500,28 +500,39 @@ inputbar?.addEventListener('drop', e => {
   addFiles(e.dataTransfer?.files);
 });
 
-// Floating composer drag support. Position is stored as left/bottom offsets.
+// Floating composer drag support. Use transform-only movement during drag to avoid layout thrash.
+let inputbarPos = null;
+let inputbarDragFrame = 0;
+
 function applyInputbarPosition() {
   if (!inputbar) return;
   if (typeof chrome !== 'undefined' && chrome.storage?.local) {
     chrome.storage.local.get(['aiTrioInputbarPosition'], result => {
       const pos = result.aiTrioInputbarPosition;
       if (pos && Number.isFinite(pos.left) && Number.isFinite(pos.bottom)) {
-        inputbar.style.left = pos.left + 'px';
-        inputbar.style.bottom = pos.bottom + 'px';
+        inputbarPos = { left: pos.left, bottom: pos.bottom };
+        inputbar.style.left = inputbarPos.left + 'px';
+        inputbar.style.bottom = inputbarPos.bottom + 'px';
         inputbar.style.transform = 'none';
       }
     });
   }
 }
 
+function commitInputbarPosition(left, bottom) {
+  inputbarPos = { left, bottom };
+  inputbar.style.left = left + 'px';
+  inputbar.style.bottom = bottom + 'px';
+  inputbar.style.transform = 'none';
+}
+
 function saveInputbarPosition() {
-  if (!inputbar || typeof chrome === 'undefined' || !chrome.storage?.local) return;
+  if (!inputbar || !inputbarPos || typeof chrome === 'undefined' || !chrome.storage?.local) return;
   const rect = inputbar.getBoundingClientRect();
   chrome.storage.local.set({
     aiTrioInputbarPosition: {
-      left: Math.max(8, Math.min(window.innerWidth - rect.width - 8, rect.left)),
-      bottom: Math.max(8, Math.min(window.innerHeight - rect.height - 8, window.innerHeight - rect.bottom)),
+      left: Math.max(8, Math.min(window.innerWidth - rect.width - 8, inputbarPos.left)),
+      bottom: Math.max(8, Math.min(window.innerHeight - rect.height - 8, inputbarPos.bottom)),
     },
   });
 }
@@ -532,18 +543,23 @@ if (inputHandle && inputbar) {
   let startY = 0;
   let startLeft = 0;
   let startBottom = 0;
+  let width = 0;
+  let height = 0;
+  let nextLeft = 0;
+  let nextBottom = 0;
 
   inputHandle.addEventListener('mousedown', e => {
     e.preventDefault();
     const rect = inputbar.getBoundingClientRect();
-    dragging = true;
+    width = rect.width;
+    height = rect.height;
     startX = e.clientX;
     startY = e.clientY;
     startLeft = rect.left;
     startBottom = window.innerHeight - rect.bottom;
-    inputbar.style.left = startLeft + 'px';
-    inputbar.style.bottom = startBottom + 'px';
-    inputbar.style.transform = 'none';
+    nextLeft = startLeft;
+    nextBottom = startBottom;
+    dragging = true;
     inputbar.classList.add('dragging');
     document.body.style.cursor = 'grabbing';
     document.body.style.userSelect = 'none';
@@ -551,17 +567,24 @@ if (inputHandle && inputbar) {
 
   document.addEventListener('mousemove', e => {
     if (!dragging) return;
-    const width = inputbar.offsetWidth;
-    const height = inputbar.offsetHeight;
-    const left = Math.max(8, Math.min(window.innerWidth - width - 8, startLeft + e.clientX - startX));
-    const bottom = Math.max(8, Math.min(window.innerHeight - height - 8, startBottom - (e.clientY - startY)));
-    inputbar.style.left = left + 'px';
-    inputbar.style.bottom = bottom + 'px';
-  });
+    nextLeft = Math.max(8, Math.min(window.innerWidth - width - 8, startLeft + e.clientX - startX));
+    nextBottom = Math.max(8, Math.min(window.innerHeight - height - 8, startBottom - (e.clientY - startY)));
+    if (inputbarDragFrame) return;
+    inputbarDragFrame = requestAnimationFrame(() => {
+      inputbarDragFrame = 0;
+      if (!dragging) return;
+      inputbar.style.transform = 'translate3d(' + (nextLeft - startLeft) + 'px,' + (startBottom - nextBottom) + 'px,0)';
+    });
+  }, { passive: true });
 
   document.addEventListener('mouseup', () => {
     if (!dragging) return;
     dragging = false;
+    if (inputbarDragFrame) {
+      cancelAnimationFrame(inputbarDragFrame);
+      inputbarDragFrame = 0;
+    }
+    commitInputbarPosition(nextLeft, nextBottom);
     inputbar.classList.remove('dragging');
     document.body.style.cursor = '';
     document.body.style.userSelect = '';

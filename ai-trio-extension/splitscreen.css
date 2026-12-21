@@ -233,8 +233,11 @@ button, input, textarea, select { font-family: inherit; }
   z-index: 40;
   flex-shrink: 0;
   backdrop-filter: blur(8px);
+  transform: translate3d(0, 0, 0);
+  will-change: transform;
+  contain: layout paint;
 }
-#inputbar.dragging { opacity: 0.96; }
+#inputbar.dragging { opacity: 0.96; box-shadow: 0 18px 48px rgba(20, 24, 40, 0.24); transition: none; }
 #inputbar.drag-over {
   border-color: var(--accent);
   box-shadow: 0 0 0 3px rgba(91, 75, 214, 0.16), 0 12px 36px rgba(20, 24, 40, 0.18);
