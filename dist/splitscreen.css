@@ -453,3 +453,90 @@ button, input, textarea, select { font-family: inherit; }
 .active-tab-item:hover { background: #f5f3ff; }
 .active-tab-title { font-size: 11px; color: var(--text); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .active-tab-url { font-size: 9px; color: var(--muted); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ── Sci-fi focus ambience ─────────────────────────────────────────────── */
+#sci-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.28s ease;
+  background:
+    radial-gradient(circle at 22% 18%, rgba(34, 211, 238, 0.20), transparent 32%),
+    radial-gradient(circle at 78% 30%, rgba(168, 85, 247, 0.18), transparent 30%),
+    linear-gradient(135deg, rgba(6, 12, 32, 0.68), rgba(14, 7, 34, 0.52));
+  backdrop-filter: saturate(1.15);
+}
+body.sci-focus #sci-backdrop { opacity: 1; }
+.sci-grid {
+  position: absolute;
+  inset: -40%;
+  opacity: 0.28;
+  background-image:
+    linear-gradient(rgba(94, 234, 255, 0.18) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(168, 85, 247, 0.14) 1px, transparent 1px);
+  background-size: 46px 46px;
+  transform: perspective(600px) rotateX(62deg) translateY(18%);
+  mask-image: linear-gradient(to bottom, transparent, #000 22%, #000 78%, transparent);
+  animation: sci-grid-drift 9s linear infinite;
+}
+.sci-beam {
+  position: absolute;
+  inset: -30% -10%;
+  background: linear-gradient(115deg, transparent 42%, rgba(94, 234, 255, 0.10) 49%, rgba(255, 255, 255, 0.16) 50%, rgba(168, 85, 247, 0.10) 51%, transparent 58%);
+  transform: translateX(-35%);
+  animation: sci-scan 5.5s ease-in-out infinite;
+}
+.sci-orb {
+  position: absolute;
+  width: 220px;
+  height: 220px;
+  border-radius: 50%;
+  filter: blur(12px);
+  opacity: 0.38;
+}
+.sci-orb-1 { left: 7%; bottom: 12%; background: radial-gradient(circle, rgba(34,211,238,0.42), transparent 68%); animation: sci-float 7s ease-in-out infinite; }
+.sci-orb-2 { right: 9%; top: 9%; background: radial-gradient(circle, rgba(217,70,239,0.38), transparent 68%); animation: sci-float 8s ease-in-out infinite reverse; }
+@keyframes sci-grid-drift { to { background-position: 46px 46px; } }
+@keyframes sci-scan { 0%, 100% { transform: translateX(-35%); } 50% { transform: translateX(35%); } }
+@keyframes sci-float { 50% { transform: translate3d(18px, -16px, 0) scale(1.08); } }
+body.sci-focus #topbar,
+body.sci-focus #inputbar { position: relative; z-index: 20; }
+body.sci-focus #panels { position: relative; z-index: 10; }
+body.sci-focus #inputbar {
+  border-color: rgba(94, 234, 255, 0.62);
+  background: linear-gradient(180deg, rgba(8, 16, 38, 0.93), rgba(17, 10, 40, 0.92));
+  box-shadow:
+    0 0 0 1px rgba(168, 85, 247, 0.35),
+    0 0 22px rgba(34, 211, 238, 0.22),
+    0 18px 50px rgba(2, 6, 23, 0.45);
+  color: #e0f2fe;
+}
+body.sci-focus #prompt {
+  background: rgba(3, 10, 28, 0.86);
+  color: #e0f2fe;
+  border-color: rgba(94, 234, 255, 0.75);
+  box-shadow: inset 0 0 16px rgba(34, 211, 238, 0.12), 0 0 14px rgba(168, 85, 247, 0.16);
+}
+body.sci-focus #prompt::placeholder { color: rgba(186, 230, 253, 0.62); }
+body.sci-focus #voice-btn,
+body.sci-focus #send-btn,
+body.sci-focus #new-chat-btn,
+body.sci-focus #attach-btn {
+  border-color: rgba(94, 234, 255, 0.45);
+  color: #bae6fd;
+  background: rgba(15, 23, 42, 0.72);
+  box-shadow: 0 0 12px rgba(34, 211, 238, 0.14);
+}
+body.sci-focus #send-btn {
+  background: linear-gradient(135deg, #06b6d4, #7c3aed);
+  color: #fff;
+  border-color: transparent;
+  box-shadow: 0 0 18px rgba(34, 211, 238, 0.42);
+}
+body.sci-focus .input-handle { background: linear-gradient(90deg, #22d3ee, #a855f7); }
+body.sci-focus #config-btn {
+  border-color: rgba(168, 85, 247, 0.55);
+  box-shadow: 0 0 16px rgba(168, 85, 247, 0.24);
+}

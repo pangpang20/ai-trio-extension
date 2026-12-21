@@ -480,6 +480,8 @@ fileInput?.addEventListener('change', () => {
   addFiles(fileInput.files);
   fileInput.value = '';
 });
+promptEl.addEventListener('focus', () => document.body.classList.add('sci-focus'));
+promptEl.addEventListener('blur', () => document.body.classList.remove('sci-focus'));
 promptEl.addEventListener('keydown', e => {
   if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendToAll(); }
 });
