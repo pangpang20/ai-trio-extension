@@ -614,52 +614,24 @@ if (inputHandle && inputbar) {
 }
 applyInputbarPosition();
 
-// ── Voice input (Web Speech API, zh-CN) ─────────────────────────────────────
-let recognition = null;
-let voiceActive = false;
-
-function appendVoiceText(text) {
-  if (!text) return;
-  const value = promptEl.value;
-  const needsSpace = value.length > 0 && value[value.length - 1].trim() !== "";
-  promptEl.value = needsSpace ? value + ' ' + text : value + text;
-  promptEl.dispatchEvent(new Event('input', { bubbles: true }));
-}
-
-function stopVoiceInput() {
-  voiceActive = false;
-  voiceBtn?.classList.remove('listening');
-  if (recognition) {
-    try { recognition.stop(); } catch (e) {}
-  }
-}
-
-function startVoiceInput() {
-  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SpeechRecognition) {
-    showToast('当前浏览器不支持语音输入', 'warn');
-    return;
-  }
-  if (voiceActive) { stopVoiceInput(); return; }
-  recognition = new SpeechRecognition();
-  recognition.lang = 'zh-CN';
-  recognition.continuous = true;
-  recognition.interimResults = true;
-  recognition.onresult = event => {
-    let finalText = '';
-    for (let i = event.resultIndex; i < event.results.length; i++) {
-      if (event.results[i].isFinal) finalText += event.results[i][0].transcript;
-    }
-    appendVoiceText(finalText);
-  };
-  recognition.onerror = () => stopVoiceInput();
-  recognition.onend = () => stopVoiceInput();
-  voiceActive = true;
+// ── Voice input ────────────────────────────────────────────────────────────
+// Chrome MV3 extension pages do not reliably expose the Web Speech API.
+// Ask each configured site's content script to start recognition in that page context.
+function requestVoiceInput() {
+  let sent = 0;
+  bots.forEach(bot => {
+    if (!bot.url) return;
+    const panel = document.getElementById('panel-' + bot.id);
+    if (panel && panel.classList.contains('hidden')) return;
+    frames[bot.id]?.contentWindow.postMessage({ type: 'AI_TRIO_VOICE' }, '*');
+    sent++;
+  });
   voiceBtn?.classList.add('listening');
-  try { recognition.start(); } catch (e) { stopVoiceInput(); }
+  showToast(sent ? '✓ 已开启 ' + sent + ' 个站点的语音输入' : '请先配置站点', sent ? 'ok' : 'warn');
+  setTimeout(() => voiceBtn?.classList.remove('listening'), 1500);
 }
 
-voiceBtn?.addEventListener('click', startVoiceInput);
+voiceBtn?.addEventListener('click', requestVoiceInput);
 
 window.__aiTrioSlotsCallback = slots => {
   slots = slots.length ? slots : createSlots(DEFAULT_SLOT_COUNT);

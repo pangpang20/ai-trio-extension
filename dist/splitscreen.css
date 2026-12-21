@@ -345,7 +345,7 @@ button, input, textarea, select { font-family: inherit; }
   box-shadow: 0 0 0 3px rgba(91, 75, 214, 0.16), 0 12px 36px rgba(20, 24, 40, 0.18);
 }
 .composer-row { display: flex; align-items: flex-end; gap: 10px; }
-.composer-tools { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.composer-send-actions { display: flex; align-items: flex-end; gap: 8px; flex-shrink: 0; }
 #attach-btn {
   width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--border);
   background: #f8fafc; color: var(--muted); cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
@@ -374,6 +374,8 @@ button, input, textarea, select { font-family: inherit; }
 .composer-actions {
   display: flex;
   justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
   margin-top: 8px;
 }
 #new-chat-btn {

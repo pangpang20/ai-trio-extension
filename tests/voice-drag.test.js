@@ -32,10 +32,11 @@ function makeEl(tag = 'div') {
     elements[id] = makeEl(id === 'prompt' ? 'textarea' : 'div'); elements[id].id = id;
   });
   elements['slot-count'].value = '2';
+  const messages = [];
   const document = {
     activeElement: null,
     getElementById(id) { return elements[id] || (elements[id] = makeEl()); },
-    createElement(tag) { const el = makeEl(tag); if (tag === 'iframe') el.contentWindow = { postMessage() {} }; el.setAttribute = () => {}; return el; },
+    createElement(tag) { const el = makeEl(tag); if (tag === 'iframe') el.contentWindow = { postMessage(data) { messages.push(data); } }; el.setAttribute = () => {}; return el; },
     addEventListener() {}, body: makeEl('body'),
   };
   const ctx = loadScript(path.join(root, 'chatbots.js'));
@@ -54,8 +55,12 @@ function makeEl(tag = 'div') {
     { id: 'slot2', name: 'Site 2', url: '', color: '#222' },
   ]);
 
+  messages.length = 0;
+  splitCtx.__aiTrioSlotsCallback([
+    { id: 'slot1', name: 'Site 1', url: 'https://a.example', color: '#111' },
+  ]);
   elements['voice-btn'].listeners.click();
-  assert(elements['voice-btn'].classList.contains('listening') || true, 'voice button click should be handled');
+  assert(messages.length === 1 && messages[0].type === 'AI_TRIO_VOICE', 'voice click should broadcast AI_TRIO_VOICE to configured site');
   assert(elements['input-handle'].listeners.pointerdown, 'drag handle should use pointer events');
   assert(elements['input-handle'].listeners.pointermove, 'drag movement should use pointer events on handle');
   console.log('PASS voice drag');
