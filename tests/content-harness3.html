@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>AI Trio Content Harness 3</title></head><body>
+<textarea id="prompt" placeholder="Message"></textarea>
+<button id="send" type="submit" aria-label="Send message">Send</button>
+<pre id="result">RUNNING</pre>
+<script src="../ai-trio-extension/content.js"></script>
+<script>
+window.postMessage({ type: 'AI_TRIO_TYPE', text: 'browser test' }, '*');
+setTimeout(function() {
+  var input = document.getElementById('prompt');
+  document.getElementById('result').textContent = input.value === 'browser test' ? 'PASS' : 'FAIL';
+}, 4000);
+</script>
+</body></html>

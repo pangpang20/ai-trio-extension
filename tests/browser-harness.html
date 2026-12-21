@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>AI Trio Static Harness</title></head><body>
+<pre id="result">RUNNING</pre>
+<script>
+window.chrome = {
+  storage: {
+    local: {
+      get: function(keys, cb) {
+        cb({ aiTrioSlotCount: 3, aiTrioSlots: [
+          { id: 'slot1', name: 'Site 1', url: 'a.example' },
+          { id: 'slot2', name: 'Site 2', url: 'b.example' },
+          { id: 'slot3', name: 'Site 3', url: 'c.example' }
+        ]});
+      },
+      set: function() {}
+    }
+  }
+};
+</script>
+<script src="../ai-trio-extension/chatbots.js"></script>
+<script>
+window.__aiTrioSlotsCallback = function(slots) {
+  var expected = ['https://a.example', 'https://b.example', 'https://c.example'];
+  var urls = slots.filter(function(s){ return normalizeUrl(s.url); }).map(function(s){ return normalizeUrl(s.url); });
+  var ok = JSON.stringify(urls) === JSON.stringify(expected) && normalizeSlotCount(2) === 2 && normalizeSlotCount(5) === 5;
+  document.getElementById('result').textContent = ok ? 'PASS' : 'FAIL';
+};
+loadSlots();
+</script>
+</body></html>

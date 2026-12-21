@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><link rel="stylesheet" href="../ai-trio-extension/splitscreen.css"><title>AI Trio UI Harness</title></head><body>
+<div id="topbar">
+  <div class="logo"><span class="logo-bar" style="background:#19c37d"></span>AI TRIO</div>
+  <button id="config-btn" type="button">⚙ Config</button>
+  <div id="toggles"></div><div id="reloads"></div><div class="spacer"></div>
+</div>
+<div id="config-panel">
+  <div class="config-head"><div class="config-title">Configure websites</div><button id="config-close">×</button></div>
+  <div class="config-count-row"><label for="slot-count">Number of slots</label><select id="slot-count"><option value="2">2</option><option value="3">3</option><option value="4" selected>4</option><option value="5">5</option></select></div>
+  <div id="config-rows"></div><button id="config-save">Save and reload</button>
+</div>
+<div id="panels"></div>
+<div id="inputbar"><textarea id="prompt" placeholder="Send to all configured sites…"></textarea><button id="send-btn">S</button></div>
+<div id="toast"></div>
+<script>
+window.chrome = { storage: { local: { get: function(keys, cb) { cb({ aiTrioSlotCount: 5, aiTrioSlots: [
+  { id:'slot1', name:'Site 1', url:'https://a.example' },
+  { id:'slot2', name:'Site 2', url:'https://b.example' },
+  { id:'slot3', name:'Site 3', url:'https://c.example' },
+  { id:'slot4', name:'Site 4', url:'https://d.example' },
+  { id:'slot5', name:'Site 5', url:'https://e.example' }
+]}); }, set: function(){} } } };
+Object.defineProperty(window, "location", { value: { reload: function(){} }, configurable: true });
+</script>
+<script src="../ai-trio-extension/chatbots.js"></script>
+<script src="../ai-trio-extension/splitscreen.js"></script>
+<script>
+setTimeout(function() {
+  var iframes = document.querySelectorAll('#panels iframe').length;
+  document.getElementById('config-btn').click();
+  var inputs = document.querySelectorAll('#config-rows input').length;
+  var count = document.getElementById('slot-count').value;
+  var bg = getComputedStyle(document.getElementById('prompt')).backgroundColor;
+  var ok = iframes === 5 && inputs === 5 && count === '5' && bg === 'rgb(255, 255, 255)';
+  var pre = document.createElement('pre');
+  pre.id = 'result';
+  pre.textContent = ok ? 'PASS' : 'FAIL iframes=' + iframes + ' inputs=' + inputs + ' count=' + count + ' bg=' + bg;
+  document.body.appendChild(pre);
+}, 1000);
+</script>
+</body></html>

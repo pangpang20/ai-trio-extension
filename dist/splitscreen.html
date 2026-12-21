@@ -18,21 +18,40 @@
     AI TRIO
   </div>
   <div class="sep"></div>
+  <button id="config-btn" type="button" title="Configure website URLs">⚙ Config</button>
+  <div class="sep"></div>
   <div id="toggles"></div>
   <div class="sep"></div>
   <div id="reloads"></div>
   <div class="spacer"></div>
-  <button id="private-btn" title="Switch to temporary / incognito chat (all bots)">
-    <span class="private-icon">👻</span>
-    <span class="private-label">Temporary</span>
-  </button>
+</div>
+
+<div id="config-panel">
+  <div class="config-head">
+    <div>
+      <div class="config-title">Configure websites</div>
+      <div class="config-hint">Choose 2-5 slots. Empty URLs are ignored. Saved in this browser.</div>
+    </div>
+    <button id="config-close" type="button" title="Close">×</button>
+  </div>
+  <div class="config-count-row">
+    <label for="slot-count">Number of slots</label>
+    <select id="slot-count">
+      <option value="2">2</option>
+      <option value="3">3</option>
+      <option value="4" selected>4</option>
+      <option value="5">5</option>
+    </select>
+  </div>
+  <div id="config-rows"></div>
+  <button id="config-save" type="button">Save and reload</button>
 </div>
 
 <div id="panels"></div>
 
 <div id="inputbar">
-  <textarea id="prompt" placeholder="Send to all visible chatbots… (Enter ↵ to send · Shift+Enter for new line)" rows="1"></textarea>
-  <button id="send-btn">
+  <textarea id="prompt" placeholder="Send to all configured sites… (Enter ↵ to send · Shift+Enter for new line)" rows="1"></textarea>
+  <button id="send-btn" title="Send to all configured sites">
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
       <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
     </svg>
