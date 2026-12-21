@@ -451,7 +451,7 @@ button, input, textarea, select { font-family: inherit; }
 #sci-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 0;
+  z-index: 9999;
   pointer-events: none;
   opacity: 0;
   transition: opacity 0.28s ease;
@@ -459,7 +459,7 @@ button, input, textarea, select { font-family: inherit; }
     radial-gradient(circle at 22% 18%, rgba(34, 211, 238, 0.20), transparent 32%),
     radial-gradient(circle at 78% 30%, rgba(168, 85, 247, 0.18), transparent 30%),
     linear-gradient(135deg, rgba(6, 12, 32, 0.68), rgba(14, 7, 34, 0.52));
-  backdrop-filter: saturate(1.15);
+  backdrop-filter: saturate(1.2) contrast(1.05);
 }
 body.sci-focus #sci-backdrop { opacity: 1; }
 .sci-grid {
@@ -494,9 +494,9 @@ body.sci-focus #sci-backdrop { opacity: 1; }
 @keyframes sci-grid-drift { to { background-position: 46px 46px; } }
 @keyframes sci-scan { 0%, 100% { transform: translateX(-35%); } 50% { transform: translateX(35%); } }
 @keyframes sci-float { 50% { transform: translate3d(18px, -16px, 0) scale(1.08); } }
-body.sci-focus #topbar,
-body.sci-focus #inputbar { position: relative; z-index: 20; }
-body.sci-focus #panels { position: relative; z-index: 10; }
+body.sci-focus #inputbar { z-index: 10000; }
+body.sci-focus #topbar { z-index: 10000; }
+body.sci-focus #panels { pointer-events: none; }
 body.sci-focus #inputbar {
   border-color: rgba(94, 234, 255, 0.62);
   background: linear-gradient(180deg, rgba(8, 16, 38, 0.93), rgba(17, 10, 40, 0.92));
