@@ -5,6 +5,7 @@ const panelsEl = document.getElementById('panels');
 const configBtn = document.getElementById('config-btn');
 const inputbar = document.getElementById('inputbar');
 const configPanel = document.getElementById('config-panel');
+const configBackdrop = document.getElementById('config-backdrop');
 const configRows = document.getElementById('config-rows');
 const activeTabsEl = document.getElementById('active-tabs');
 const configSave = document.getElementById('config-save');
@@ -170,16 +171,18 @@ function openConfig() {
   slotCountEl.value = String(slotCount);
   renderConfigRows();
   renderActiveTabs();
-  configPanel.classList.add('open');
-  configBtn.classList.add('active');
+  configPanel?.classList.add('open');
+  configBackdrop?.classList.add('open');
+  configBtn?.classList.add('active');
   // Do not auto-focus: extension pages disallow focus without user activation.
   // The config button click itself is the user's activation.
   // setTimeout(() => configRows.querySelector('input')?.focus(), 50);
 }
 
 function closeConfig() {
-  configPanel.classList.remove('open');
-  configBtn.classList.remove('active');
+  configPanel?.classList.remove('open');
+  configBackdrop?.classList.remove('open');
+  configBtn?.classList.remove('active');
 }
 
 function saveConfig() {
@@ -199,10 +202,11 @@ function saveConfig() {
   location.reload();
 }
 
-configBtn.addEventListener('click', () => {
-  if (configPanel.classList.contains('open')) closeConfig();
+configBtn?.addEventListener('click', () => {
+  if (configPanel?.classList.contains('open')) closeConfig();
   else openConfig();
 });
+configBackdrop?.addEventListener('click', closeConfig);
 configClose.addEventListener('click', closeConfig);
 configSave.addEventListener('click', saveConfig);
 slotCountEl.addEventListener('change', () => syncConfigRowCount(slotCountEl.value));
@@ -614,7 +618,8 @@ let voiceActive = false;
 function appendVoiceText(text) {
   if (!text) return;
   const value = promptEl.value;
-  promptEl.value = value ? value + (/s$/.test(value) ? '' : ' ') + text : text;
+  const needsSpace = value.length > 0 && value[value.length - 1].trim() !== "";
+  promptEl.value = needsSpace ? value + ' ' + text : value + text;
   promptEl.dispatchEvent(new Event('input', { bubbles: true }));
 }
 
