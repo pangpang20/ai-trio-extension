@@ -227,8 +227,8 @@ button, input, textarea, select { font-family: inherit; }
   line-height: 1;
 }
 .config-close:hover { color: #111827; border-color: #b9b6d6; }
-.config-drawer-body { flex: 1; overflow-y: auto; padding: 18px 24px 24px; }
-.config-section { margin-bottom: 22px; }
+.config-drawer-body { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; padding: 18px 24px 18px; }
+.config-section { margin-bottom: 0; }
 .config-section-head {
   display: flex;
   align-items: center;
@@ -239,8 +239,9 @@ button, input, textarea, select { font-family: inherit; }
 .config-section-title { font-size: 12px; font-weight: 700; color: #1f2937; }
 .config-section-note { font-size: 10px; color: var(--muted); margin-top: 3px; }
 #active-tabs {
-  max-height: 180px;
-  overflow: auto;
+  min-height: 0;
+  max-height: none;
+  overflow-y: auto;
   border: 1px solid var(--border);
   border-radius: 10px;
   background: #fff;
@@ -264,7 +265,7 @@ button, input, textarea, select { font-family: inherit; }
 .active-tab-item:hover { background: #f5f3ff; }
 .active-tab-title { font-size: 11px; color: var(--text); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .active-tab-url { font-size: 9px; color: var(--muted); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.config-slot-section { padding-top: 4px; }
+.config-slot-section { flex: 0 0 auto; padding-top: 0; margin-bottom: 18px; }
 .config-count-row { display: flex; align-items: center; gap: 8px; }
 .config-count-row label { font-size: 10px; color: var(--muted); white-space: nowrap; }
 .config-count-row select {
@@ -420,32 +421,9 @@ button, input, textarea, select { font-family: inherit; }
 #toast.ok { color: #167c4a; border-color: #167c4a55; }
 #toast.warn { color: #a66a00; border-color: #a66a0055; }
 
-.config-tabs-section { margin-bottom: 12px; }
-.config-section-title { font-size: 10px; color: var(--muted); margin-bottom: 6px; }
-#active-tabs {
-  max-height: 150px;
-  overflow: auto;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: #fff;
-}
-.active-tab-item {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  padding: 7px 9px;
-  border: none;
-  border-bottom: 1px solid var(--border);
-  background: #fff;
-  cursor: pointer;
-  text-align: left;
-}
-.active-tab-item:last-child { border-bottom: none; }
-.active-tab-item:hover { background: #f5f3ff; }
-.active-tab-title { font-size: 11px; color: var(--text); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.active-tab-url { font-size: 9px; color: var(--muted); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.config-tabs-section { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; margin-bottom: 0; }
+.config-tabs-section #active-tabs { flex: 1 1 auto; min-height: 120px; }
 
 /* ── Lightweight sci-fi focus ambience (light theme) ─────────────────── */
 #sci-backdrop {
