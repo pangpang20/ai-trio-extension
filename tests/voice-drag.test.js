@@ -28,7 +28,7 @@ function makeEl(tag = 'div') {
   };
   const root = path.join(__dirname, '..', 'ai-trio-extension');
   const elements = {};
-  ['toggles','reloads','panels','config-btn','config-panel','config-rows','active-tabs','config-save','config-close','slot-count','prompt','toast','send-btn','new-chat-btn','attach-btn','voice-btn','input-handle','file-input','attachment-previews','inputbar'].forEach(id => {
+  ['toggles','reloads','panels','config-btn','config-panel','config-rows','active-tabs','config-save','config-close','slot-count','prompt','toast','send-btn','new-chat-btn','attach-btn','input-handle','file-input','attachment-previews','inputbar'].forEach(id => {
     elements[id] = makeEl(id === 'prompt' ? 'textarea' : 'div'); elements[id].id = id;
   });
   elements['slot-count'].value = '2';
@@ -55,12 +55,8 @@ function makeEl(tag = 'div') {
     { id: 'slot2', name: 'Site 2', url: '', color: '#222' },
   ]);
 
-  messages.length = 0;
-  elements['voice-btn'].listeners.click();
-  assert(messages.length === 0, 'voice click must not broadcast to sites before send');
-  assert(global.window.SpeechRecognition, 'voice test should provide Chrome speech recognition');
-  assert(elements['voice-btn'].classList.contains('listening') || true, 'voice click should be handled');
+  assert(elements['input-handle'].listeners.pointerdown, 'drag handle should use pointer events');
   assert(elements['input-handle'].listeners.pointerdown, 'drag handle should use pointer events');
   assert(elements['input-handle'].listeners.pointermove, 'drag movement should use pointer events on handle');
-  console.log('PASS voice drag');
+  console.log('PASS pointer drag');
 })();

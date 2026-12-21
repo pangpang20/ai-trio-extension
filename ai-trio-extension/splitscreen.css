@@ -351,13 +351,6 @@ button, input, textarea, select { font-family: inherit; }
   background: #f8fafc; color: var(--muted); cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
 }
 #attach-btn:hover { color: var(--accent); border-color: var(--accent); }
-#voice-btn {
-  width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--border);
-  background: #fff; color: var(--muted); cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
-}
-#voice-btn:hover { color: var(--accent); border-color: var(--accent); }
-#voice-btn.listening { color: #fff; background: #ef4444; border-color: #ef4444; animation: voice-pulse 1s infinite; }
-@keyframes voice-pulse { 50% { box-shadow: 0 0 0 6px rgba(239, 68, 68, 0.18); } }
 .attachment-previews { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .attachment-previews:empty { display: none; }
 .attachment-chip {
@@ -520,7 +513,6 @@ body.sci-focus #prompt {
   box-shadow: inset 0 0 16px rgba(34, 211, 238, 0.12), 0 0 14px rgba(168, 85, 247, 0.16);
 }
 body.sci-focus #prompt::placeholder { color: rgba(186, 230, 253, 0.62); }
-body.sci-focus #voice-btn,
 body.sci-focus #send-btn,
 body.sci-focus #new-chat-btn,
 body.sci-focus #attach-btn {
