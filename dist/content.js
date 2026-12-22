@@ -28,15 +28,27 @@ if (!window.__aiTrioReady) {
   ];
 
   const NEW_CHAT_SELECTORS = [
-    'a[aria-label*="new chat" i]',
-    'button[aria-label*="new chat" i]',
-    'a[title*="new chat" i]',
-    'button[title*="new chat" i]',
-    'a[data-testid*="new-chat" i]',
-    'button[data-testid*="new-chat" i]',
+    '[data-testid*="new-chat" i]',
+    '[data-testid*="new_chat" i]',
+    '[data-testid*="create-new-chat" i]',
+    '[aria-label*="new chat" i]',
+    '[title*="new chat" i]',
+    '[aria-label*="新建对话" i]',
+    '[aria-label*="新建会话" i]',
+    '[title*="新建对话" i]',
+    '[title*="新建会话" i]',
+    'a[href="/"]',
+    'a[href="/new" i]',
+    'a[href*="/new-chat" i]',
+    'a[href*="/chat/new" i]',
     'a[href*="new" i]',
     'button',
+    '[role="button"]',
   ];
+
+  const FRESH_CHAT_LINK_SELECTORS = ['a[href="/"]', 'a[href="/new" i]', 'a[href*="/chat/new" i]'];
+
+  let lastInjectedText = '';
 
   const SEND_SELECTORS = [
     'button[data-testid="send-button"]',
@@ -247,6 +259,7 @@ if (!window.__aiTrioReady) {
     await sleep(80);
 
     const isEditable = el.isContentEditable || el.getAttribute('contenteditable') === 'true';
+    lastInjectedText = String(text);
     if (isEditable) setContentEditable(el, text);
     else setNativeValue(el, text);
 
@@ -260,21 +273,163 @@ if (!window.__aiTrioReady) {
 
   function isNewChatButton(el) {
     if (!canClick(el)) return false;
-    const text = ((el.innerText || el.textContent || '') + ' ' + (el.getAttribute('aria-label') || '') + ' ' + (el.getAttribute('title') || '')).toLowerCase();
-    return text.includes('new chat') || text.includes('new conversation') || text.includes('新建会话') || text.includes('新会话') || text.includes('新聊天');
+    const attr = name => (el.getAttribute ? (el.getAttribute(name) || '') : '').toLowerCase();
+    const text = ((el.innerText || el.textContent || '') + ' ' + attr('aria-label') + ' ' + attr('title')
+      + ' ' + attr('data-testid') + ' ' + (el.id || '') + ' ' + attr('href')).toLowerCase();
+    // Do not confuse "create new X" controls or composer actions with a new-chat control.
+    if (/(new[-_ ]?(project|folder|file|tab|window|space)|新建项目|新建文件|新建文件夹|新建标签|新建空间|send|submit|stop generating|voice|attach|upload|发送|提交|停止)/.test(text)) return false;
+    const keywords = [
+      'new chat', 'new-chat', 'new_chat', 'new conversation', 'new-conversation', 'new session',
+      'create-new-chat', 'create new chat', 'start new', '新建会话', '新会话', '新建对话', '新对话',
+      '开启新对话', '开启新会话', '新建聊天', '新聊天', '发起新对话', '清空对话',
+    ];
+    if (keywords.some(keyword => text.includes(keyword))) return true;
+    const href = attr('href');
+    if (href === '/new') return true;
+    const path = href.split('?')[0].split('#')[0];
+    const parts = path.split('/').filter(Boolean);
+    if (/^https?:$/i.test(parts[0]) && parts.length > 1) parts.splice(0, 2);
+    const tail = parts.join('/').toLowerCase();
+    return ['new', 'chat/new', 'new-chat'].includes(tail);
+  }
+
+  function readInputValue(el) {
+    if (!el) return '';
+    const isEditable = el.isContentEditable || el.getAttribute('contenteditable') === 'true';
+    return String(isEditable ? (el.innerText || el.textContent || '') : (el.value || ''));
+  }
+
+  // Clear a restored draft so a new chat really starts with an empty composer.
+  // selectAll + delete goes through the editor's native beforeinput/input path so
+  // React/ProseMirror style editors also drop their internal state.
+  function clearInput(el) {
+    try { el.focus({ preventScroll: true }); } catch (e) {}
+    const isEditable = el.isContentEditable || el.getAttribute('contenteditable') === 'true';
+    if (isEditable) {
+      try {
+        if (document.execCommand) {
+          document.execCommand('selectAll');
+          document.execCommand('delete');
+        }
+      } catch (e) {}
+      if ((el.innerText || el.textContent || '').trim()) {
+        el.innerHTML = '';
+        el.textContent = '';
+      }
+      el.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'deleteContent', data: null }));
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+    } else {
+      setNativeValue(el, '');
+    }
+  }
+
+  async function clearStaleDraft() {
+    let previous = null;
+    for (let attempt = 0; attempt < 5; attempt++) {
+      await sleep(attempt === 0 ? 300 : 200);
+      const el = pickInput();
+      const value = readInputValue(el);
+      if (!value.trim()) return true;
+      // A stable non-empty value right after the new-chat action is a draft
+      // restored by the site (e.g. chatgpt.com keeps the composer text).
+      // Two identical samples avoid deleting text the user is actively typing.
+      const stable = previous !== null && value === previous;
+      const injected = lastInjectedText && value.trim() === lastInjectedText.trim();
+      const stale = stable || injected;
+      previous = value;
+      if (stale && el) {
+        clearInput(el);
+        if (!readInputValue(el).trim()) return true;
+      }
+    }
+    return !readInputValue(pickInput()).trim();
+  }
+
+  // In the split screen, the panel's primary frame has the extension page as
+  // both parent and top. A nested site frame must not navigate the whole panel.
+  function isPrimaryFrame() {
+    if (!window.parent || window.parent === window) return true;
+    if (window.top && window.parent === window.top) return true;
+    try {
+      return !window.parent.location.href;
+    } catch (e) {
+      return true;
+    }
+  }
+
+  function markPendingNewChat() {
+    try { sessionStorage.setItem('__aiTrioNewChatPending', String(Date.now())); } catch (e) {}
+  }
+
+  function consumePendingNewChat() {
+    let stamp = 0;
+    try {
+      stamp = Number(sessionStorage.getItem('__aiTrioNewChatPending') || 0);
+      if (stamp) sessionStorage.removeItem('__aiTrioNewChatPending');
+    } catch (e) { return; }
+    if (!stamp || Date.now() - stamp > 30000) return;
+    // Navigation destroys the previous document, so clean the draft restored by
+    // the newly loaded page here.
+    clearStaleDraft().then(ok => console.log('[AI Trio] post-navigation draft cleared=' + ok));
+  }
+
+  // Reloading a conversation URL keeps the same conversation on most chat sites.
+  // Prefer the site's root / new-chat link, then navigate to the origin root.
+  function openFreshChatByNavigation() {
+    if (!isPrimaryFrame()) return false;
+    try {
+      const rootLink = collect(FRESH_CHAT_LINK_SELECTORS, canClick)[0];
+      let navigated = false;
+      if (rootLink) { rootLink.click(); navigated = true; }
+      else {
+        const url = new URL(location.href);
+        if (url.protocol !== 'http:' && url.protocol !== 'https:') return false;
+        const root = url.origin + '/';
+        if (url.pathname === '/' || location.href === root) location.reload();
+        else location.assign(root);
+        navigated = true;
+      }
+      if (navigated) markPendingNewChat();
+      return true;
+    } catch (e) {
+      try { location.reload(); return true; } catch (e2) {}
+      return false;
+    }
+  }
+
+  function reportNewChatResult(ok, method) {
+    try {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ type: 'AI_TRIO_NEW_CHAT_RESULT', ok, method }, '*');
+      }
+    } catch (e) {}
+    console.log('[AI Trio] new chat result ok=' + ok + ' method=' + method);
   }
 
   async function startNewChat() {
     const candidates = collect(NEW_CHAT_SELECTORS, canClick);
     const exact = candidates.find(isNewChatButton);
+    let ok = false;
+    let method = 'none';
     if (exact) {
       exact.click();
-      return true;
+      ok = true;
+      method = 'button';
+    } else if (openFreshChatByNavigation()) {
+      ok = true;
+      method = 'navigate';
     }
-    // Last resort: reload the current page; many sites open a fresh chat on root reload.
-    try { location.reload(); return true; } catch (e) {}
-    return false;
+    if (ok) {
+      reportNewChatResult(true, method);
+      const draftCleared = await clearStaleDraft();
+      console.log('[AI Trio] new chat draft cleared=' + draftCleared + ' method=' + method);
+    } else {
+      reportNewChatResult(false, method);
+    }
+    return ok;
   }
+
+  consumePendingNewChat();
 
   window.addEventListener('message', async event => {
     if (!event.data) return;

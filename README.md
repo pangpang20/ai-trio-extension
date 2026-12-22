@@ -23,6 +23,7 @@ It uses your existing browser sessions, so no API keys or extra logins are requi
 - **Per-panel URL navigation** — Click the ⌁ icon on any panel to navigate it to another URL
 - **Panel toggle** — Show or hide individual panels from the top bar
 - **Resizable dividers** — Drag the dividers between panels to adjust their width
+- **New chat** — Start a fresh conversation in every visible configured panel
 - **Per-panel reload** — Reload a single panel without affecting the others
 
 ---
@@ -60,6 +61,10 @@ The extension sends the same message to every visible configured panel. Each pan
 ### Navigating one panel
 
 Click the **⌁** icon next to a panel's reload button, paste a URL, and press Enter. That panel navigates independently.
+
+### Starting new chats
+
+Click **＋ 新建会话** in the composer. Each visible panel's content script looks for a new-chat control (button, link, or test-id), and otherwise navigates to the site root. Restored drafts are cleared, and the toast reports per-site success or failure instead of always claiming success.
 
 ### Showing/hiding panels
 

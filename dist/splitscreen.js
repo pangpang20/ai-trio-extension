@@ -507,19 +507,63 @@ inputbar?.addEventListener('drop', e => {
   addFiles(e.dataTransfer?.files);
 });
 
-function requestNewChat() {
-  clearComposer();
-  let sent = 0;
-  bots.forEach(bot => {
-    if (!bot.url) return;
-    const panel = document.getElementById('panel-' + bot.id);
-    if (panel.classList.contains('hidden')) return;
-    frames[bot.id].contentWindow.postMessage({ type: 'AI_TRIO_NEW_CHAT' }, '*');
-    sent++;
+const NEW_CHAT_RESULT_TIMEOUT = 4000;
+let newChatTimer = null;
+let pendingNewChat = new Set();
+
+function finishNewChat() {
+  const total = pendingNewChat.size;
+  let ok = 0;
+  const failures = [];
+  pendingNewChat.forEach(state => {
+    if (state.ok) ok++;
+    else failures.push(state.id + '(' + (state.method === 'unknown' ? '超时' : state.method) + ')');
   });
-  if (sent > 0) showToast('✓ 已为 ' + sent + ' 个站点新建会话', 'ok');
+  clearTimeout(newChatTimer);
+  newChatTimer = null;
+  pendingNewChat = new Set();
+  console.log('[AI Trio] new chat summary total=' + total + ' ok=' + ok + ' failed=' + failures.join(','));
+  if (!total) { showToast('没有可见的已配置站点', 'warn'); return; }
+  if (ok === total) { showToast('✓ 已为 ' + ok + ' 个站点新建会话', 'ok'); return; }
+  if (ok > 0) showToast('⚠ ' + ok + '/' + total + ' 个站点新建会话成功，失败：' + failures.join('、'), 'warn');
+  else showToast('⚠ 新建会话失败，请检查站点是否支持，失败：' + failures.join('、'), 'warn');
 }
 
+function onNewChatResult(event) {
+  if (!pendingNewChat.size || !event.data || event.data.type !== 'AI_TRIO_NEW_CHAT_RESULT') return;
+  let frame = null;
+  Object.keys(frames).forEach(id => { if (frames[id] && frames[id].contentWindow === event.source) frame = id; });
+  if (!frame) return;
+  const state = Array.from(pendingNewChat).find(item => item.id === frame);
+  if (!state) return;
+  state.ok = !!event.data.ok;
+  state.method = event.data.method || 'unknown';
+  console.log('[AI Trio] new chat result site=' + frame + ' ok=' + state.ok + ' method=' + state.method);
+  if (Array.from(pendingNewChat).every(item => item.ok || item.method !== 'unknown')) finishNewChat();
+}
+
+function requestNewChat() {
+  clearComposer();
+  const targets = bots.filter(bot => {
+    if (!bot.url) return false;
+    const panel = document.getElementById('panel-' + bot.id);
+    return !panel.classList.contains('hidden');
+  });
+  if (!targets.length) { showToast('没有可见的已配置站点', 'warn'); return; }
+  clearTimeout(newChatTimer);
+  // Track by frame, not by URL: two slots may point to the same site.
+  pendingNewChat = new Set(targets.map(bot => ({ id: bot.id, ok: false, method: 'unknown' })));
+  targets.forEach(bot => {
+    frames[bot.id].contentWindow.postMessage({ type: 'AI_TRIO_NEW_CHAT' }, '*');
+    console.log('[AI Trio] new chat requested site=' + bot.id);
+  });
+  showToast('正在为 ' + targets.length + ' 个站点新建会话…', 'warn');
+  newChatTimer = setTimeout(finishNewChat, NEW_CHAT_RESULT_TIMEOUT);
+}
+
+if (window && typeof window.addEventListener === 'function') {
+  window.addEventListener('message', onNewChatResult);
+}
 newChatBtn?.addEventListener('click', requestNewChat);
 
 // Floating composer drag support. First frame anchors left/bottom, then transform-only movement.
