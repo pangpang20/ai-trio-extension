@@ -1,4 +1,4 @@
-// AI Trio — background service worker
+// MultiPane — background service worker
 // Only responsibility: open/focus the split screen window.
 
 async function openSplitScreen() {

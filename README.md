@@ -1,4 +1,4 @@
-# AI Trio — Configurable Split-Screen Browser Extension
+# MultiPane — Configurable Split-Screen Browser Extension
 
 > Open any 2-5 websites **side by side** in one window — configure the URLs yourself and send the same prompt to all of them at once.
 
@@ -6,9 +6,9 @@
 
 ---
 
-## What is AI Trio?
+## What is MultiPane?
 
-AI Trio is a Chrome/Edge extension that opens any configured websites in a resizable split-screen layout inside a single browser window. Instead of switching between tabs to compare answers, you can enter one prompt and submit it to every visible panel at once.
+MultiPane is a Chrome/Edge extension that opens any configured websites in a resizable split-screen layout inside a single browser window. Instead of switching between tabs to compare answers, you can enter one prompt and submit it to every visible panel at once.
 
 It uses your existing browser sessions, so no API keys or extra logins are required.
 
@@ -35,7 +35,7 @@ It uses your existing browser sessions, so no API keys or extra logins are requi
 3. Enable **Developer mode**
 4. Click **Load unpacked**
 5. Select `dist/`
-6. Click the AI Trio toolbar icon to open the split screen
+6. Click the MultiPane toolbar icon to open the split screen
 
 ---
 
@@ -46,7 +46,7 @@ It uses your existing browser sessions, so no API keys or extra logins are requi
 3. Enter a URL for each slot you want to use
 4. Click **Save and reload**
 
-Empty slots are ignored. URLs are saved in browser storage and restored the next time AI Trio opens.
+Empty slots are ignored. URLs are saved in browser storage and restored the next time MultiPane opens.
 
 ---
 

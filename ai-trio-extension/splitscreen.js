@@ -522,7 +522,7 @@ function finishNewChat() {
   clearTimeout(newChatTimer);
   newChatTimer = null;
   pendingNewChat = new Set();
-  console.log('[AI Trio] new chat summary total=' + total + ' ok=' + ok + ' failed=' + failures.join(','));
+  console.log('[MultiPane] new chat summary total=' + total + ' ok=' + ok + ' failed=' + failures.join(','));
   if (!total) { showToast('没有可见的已配置站点', 'warn'); return; }
   if (ok === total) { showToast('✓ 已为 ' + ok + ' 个站点新建会话', 'ok'); return; }
   if (ok > 0) showToast('⚠ ' + ok + '/' + total + ' 个站点新建会话成功，失败：' + failures.join('、'), 'warn');
@@ -538,7 +538,7 @@ function onNewChatResult(event) {
   if (!state) return;
   state.ok = !!event.data.ok;
   state.method = event.data.method || 'unknown';
-  console.log('[AI Trio] new chat result site=' + frame + ' ok=' + state.ok + ' method=' + state.method);
+  console.log('[MultiPane] new chat result site=' + frame + ' ok=' + state.ok + ' method=' + state.method);
   if (Array.from(pendingNewChat).every(item => item.ok || item.method !== 'unknown')) finishNewChat();
 }
 
@@ -555,7 +555,7 @@ function requestNewChat() {
   pendingNewChat = new Set(targets.map(bot => ({ id: bot.id, ok: false, method: 'unknown' })));
   targets.forEach(bot => {
     frames[bot.id].contentWindow.postMessage({ type: 'AI_TRIO_NEW_CHAT' }, '*');
-    console.log('[AI Trio] new chat requested site=' + bot.id);
+    console.log('[MultiPane] new chat requested site=' + bot.id);
   });
   showToast('正在为 ' + targets.length + ' 个站点新建会话…', 'warn');
   newChatTimer = setTimeout(finishNewChat, NEW_CHAT_RESULT_TIMEOUT);

@@ -1,4 +1,4 @@
-// AI Trio — generic content script for arbitrary configured websites.
+// MultiPane — generic content script for arbitrary configured websites.
 if (!window.__aiTrioReady) {
   window.__aiTrioReady = true;
 
@@ -370,7 +370,7 @@ if (!window.__aiTrioReady) {
     if (!stamp || Date.now() - stamp > 30000) return;
     // Navigation destroys the previous document, so clean the draft restored by
     // the newly loaded page here.
-    clearStaleDraft().then(ok => console.log('[AI Trio] post-navigation draft cleared=' + ok));
+    clearStaleDraft().then(ok => console.log('[MultiPane] post-navigation draft cleared=' + ok));
   }
 
   // Reloading a conversation URL keeps the same conversation on most chat sites.
@@ -403,7 +403,7 @@ if (!window.__aiTrioReady) {
         window.parent.postMessage({ type: 'AI_TRIO_NEW_CHAT_RESULT', ok, method }, '*');
       }
     } catch (e) {}
-    console.log('[AI Trio] new chat result ok=' + ok + ' method=' + method);
+    console.log('[MultiPane] new chat result ok=' + ok + ' method=' + method);
   }
 
   async function startNewChat() {
@@ -422,7 +422,7 @@ if (!window.__aiTrioReady) {
     if (ok) {
       reportNewChatResult(true, method);
       const draftCleared = await clearStaleDraft();
-      console.log('[AI Trio] new chat draft cleared=' + draftCleared + ' method=' + method);
+      console.log('[MultiPane] new chat draft cleared=' + draftCleared + ' method=' + method);
     } else {
       reportNewChatResult(false, method);
     }

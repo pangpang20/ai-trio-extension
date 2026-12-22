@@ -1,4 +1,4 @@
-// AI Trio — configurable website slots (2-5).
+// MultiPane — configurable website slots (2-5).
 const SLOT_COLORS = ['#19c37d', '#d97959', '#4a9eff', '#ff6b6b', '#a78bfa'];
 const MIN_SLOT_COUNT = 2;
 const MAX_SLOT_COUNT = 5;
